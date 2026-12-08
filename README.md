@@ -1,36 +1,54 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# ZTF University Institute (IU-ZTF): website and admin CMS
 
-## Getting Started
+Next.js 16 (App Router), React 19, next-intl, Tailwind v4, Supabase, Resend. Hosted on Vercel; every push to `main` deploys to production.
 
-First, run the development server:
+## Local setup
 
 ```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+pnpm install
+cp .env.example .env.local   # then fill in the values
+pnpm dev                     # http://localhost:3000
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+## Environment variables
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+| Variable | Required | Purpose |
+|---|---|---|
+| `NEXT_PUBLIC_SUPABASE_URL` | yes | Supabase project URL |
+| `NEXT_PUBLIC_SUPABASE_ANON_KEY` | yes | Public anon key (RLS applies) |
+| `SUPABASE_SERVICE_ROLE_KEY` | yes (server only) | Admin APIs: sessions, users, signed document URLs |
+| `RESEND_API_KEY` | for email | Contact replies and application status emails |
+| `EMAIL_FROM` | for email | Sender, e.g. `IU-ZTF <admissions@yourdomain>` |
+| `ADMIN_NOTIFY_EMAIL` | for email | Inbox notified of new applications and messages |
+| `NEXT_PUBLIC_SITE_URL` | optional | Canonical URL used by the sitemap and emails |
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+Never commit real keys. Set them in Vercel → Project → Settings → Environment Variables.
 
-## Learn More
+## Database
 
-To learn more about Next.js, take a look at the following resources:
+Run `supabase/RUN_IN_SQL_EDITOR.sql` once in the Supabase SQL Editor. It is idempotent, so running it again is safe. It adds the CMS tables and columns (publicity, social placements, partners, page content, fee fields) and seeds the academic structure: institutes, schools, fields and programmes with their fees.
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+The site works before the migration runs: it falls back to built-in defaults, and the admin shows a notice on each module that needs it.
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+To regenerate the academic seed after editing `scripts/generate-academic-seed.mjs`, run `node scripts/generate-academic-seed.mjs`.
 
-## Deploy on Vercel
+## Admin CMS (`/iuztf-management`)
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+Only active users in `admin_users` can sign in. Each save republishes the public site within seconds; the **Publish** button forces an immediate refresh.
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+- **Overview**: KPIs, items needing attention, latest applications and messages.
+- **Admissions**: Applications (status changes, private documents through signed links, bilingual email notifications) and Messages (reply by email).
+- **Academics**:
+  - Structure & Fees: institutes, schools, fields/domains and programmes; inline fee editing and bulk fee adjustment with a preview; academic year, pre-registration fee and admissions status.
+  - Faculty and Research.
+- **Website**: Home, Hero slideshow, About, Blog, Gallery, Media.
+- **Promotion**:
+  - Publicity & Ads: announcement bar, popup and banner placements, with scheduling, themes and click stats.
+  - Announcements, Social Media (links and where they appear, WhatsApp, YouTube videos) and Partners.
+- **System**: Site Settings, Legal Pages (privacy and terms), Admin Users (super admin only), Activity Log.
+
+## Scripts
+
+- `pnpm build` / `pnpm start`: production build and server.
+- `pnpm lint`: ESLint.
+- `node scripts/seed.mjs`: optional seed. Requires `NEXT_PUBLIC_SUPABASE_URL` and `SUPABASE_SERVICE_ROLE_KEY` in the environment.

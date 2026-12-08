@@ -1,80 +1,81 @@
-'use client';
 import Image from 'next/image';
 import Link from 'next/link';
 import { Calendar, ArrowLeft, Clock } from 'lucide-react';
-import type { BLOG_POSTS } from '../BlogPageClient';
+import type { BlogPostSummary } from '@/lib/cms/types';
+import { catLabel } from '@/data/blog';
+import { isOptimizable } from '@/lib/utils';
 
-type Post = typeof BLOG_POSTS[0];
-
-export default function BlogPostClient({ post, locale }: { post: Post; locale: string }) {
-  const isFr = locale === 'fr';
-  const title = isFr ? post.title_fr : post.title_en;
-  const excerpt = isFr ? post.excerpt_fr : post.excerpt_en;
+export default function BlogPostClient({ post, html, related, locale, academicYear, admissionsOpen }: {
+  post: BlogPostSummary; html: string; related: BlogPostSummary[]; locale: string; academicYear: string; admissionsOpen: boolean;
+}) {
+  const fr = locale === 'fr';
+  const title = (fr ? post.title_fr : post.title_en) || post.title_en;
+  const excerpt = (fr ? post.excerpt_fr : post.excerpt_en) || post.excerpt_en;
 
   return (
     <>
-      {/* Hero */}
-      <section className="relative pt-16 lg:pt-20">
+      <section className="relative pt-16 lg:pt-20 bg-[#0A1628]">
         <div className="relative h-72 md:h-96 overflow-hidden">
-          <Image src={post.image} alt={title} fill className="object-cover object-top" priority />
-          <div className="absolute inset-0 bg-[#0A1628]/70" />
-          <div className="relative h-full flex flex-col items-end justify-end px-4 sm:px-8 pb-8">
-            <div className="max-w-3xl">
-              <span className="inline-block bg-[#C9A84C] text-[#0A1628] text-xs font-bold px-3 py-1 rounded-full mb-3">
-                {isFr ? post.cat_fr : post.cat_en}
-              </span>
-              <h1 className="text-2xl md:text-4xl font-bold text-white font-heading leading-snug">{title}</h1>
-            </div>
+          {post.cover_image && <Image src={post.cover_image} alt="" fill className="object-cover" priority sizes="100vw" unoptimized={!isOptimizable(post.cover_image)} />}
+          <div className="absolute inset-0 bg-gradient-to-t from-[#0A1628] via-[#0A1628]/70 to-[#0A1628]/30" />
+          <div className="relative h-full max-w-3xl mx-auto flex flex-col justify-end px-4 sm:px-6 pb-8">
+            <span className="self-start bg-[#C9A84C] text-[#0A1628] text-xs font-bold px-3 py-1 rounded-full mb-3">{catLabel(post.category, fr)}</span>
+            <h1 className="text-2xl md:text-4xl font-bold text-white font-heading leading-snug">{title}</h1>
           </div>
         </div>
       </section>
 
-      {/* Article */}
-      <article className="py-16 bg-white">
+      <article className="py-12 sm:py-16 bg-white">
         <div className="max-w-3xl mx-auto px-4 sm:px-6">
-          {/* Back */}
-          <Link href={`/${locale}/blog`}
-            className="inline-flex items-center gap-2 text-sm text-gray-500 hover:text-[#C9A84C] transition mb-8">
-            <ArrowLeft className="w-4 h-4" />
-            {isFr ? 'Retour au Blog' : 'Back to Blog'}
+          <Link href={`/${locale}/blog`} className="inline-flex items-center gap-2 text-sm text-gray-600 hover:text-[#A8893E] transition mb-8">
+            <ArrowLeft className="w-4 h-4" aria-hidden="true" /> {fr ? 'Retour au blog' : 'Back to blog'}
           </Link>
-
-          {/* Meta */}
-          <div className="flex flex-wrap items-center gap-4 text-sm text-gray-400 mb-8 pb-6 border-b border-gray-100">
-            <span className="font-semibold text-[#0A1628]">{post.author}</span>
-            <div className="flex items-center gap-1">
-              <Calendar className="w-4 h-4" />
-              {new Date(post.date).toLocaleDateString(locale, { year: 'numeric', month: 'long', day: 'numeric' })}
-            </div>
-            <div className="flex items-center gap-1">
-              <Clock className="w-4 h-4" />
-              {post.readTime} {isFr ? 'min de lecture' : 'min read'}
-            </div>
+          <div className="flex flex-wrap items-center gap-4 text-sm text-gray-500 mb-8 pb-6 border-b border-gray-100">
+            {post.author_name && <span className="font-semibold text-[#0A1628]">{post.author_name}</span>}
+            {post.published_at && (
+              <span className="flex items-center gap-1"><Calendar className="w-4 h-4" aria-hidden="true" />
+                <time dateTime={post.published_at}>{new Date(post.published_at).toLocaleDateString(locale, { year: 'numeric', month: 'long', day: 'numeric' })}</time>
+              </span>
+            )}
+            {post.read_time_minutes > 0 && <span className="flex items-center gap-1"><Clock className="w-4 h-4" aria-hidden="true" />{post.read_time_minutes} {fr ? 'min de lecture' : 'min read'}</span>}
           </div>
 
-          {/* Content */}
-          <div className="prose prose-lg max-w-none text-gray-700 leading-relaxed">
-            <p className="text-xl font-semibold text-[#0A1628] mb-6">{excerpt}</p>
-            <p>
-              {isFr
-                ? `Cet article est publié par ${post.author} de l'Institut Universitaire ZTF. Pour plus d'informations, veuillez nous contacter.`
-                : `This article is published by ${post.author} at ZTF University Institute. For more information, please contact us.`}
-            </p>
-          </div>
+          {excerpt && <p className="text-lg sm:text-xl font-semibold text-[#0A1628] mb-6 leading-relaxed">{excerpt}</p>}
+          {html
+            ? <div className="prose-cms" dangerouslySetInnerHTML={{ __html: html }} />
+            : <p className="text-gray-600">{fr ? "Pour plus d'informations, veuillez nous contacter." : 'For more information, please contact us.'}</p>}
 
-          {/* CTA */}
-          <div className="mt-12 p-6 bg-gray-50 rounded-2xl border border-gray-100 flex flex-col sm:flex-row gap-4 items-center justify-between">
-            <div>
-              <p className="font-bold text-[#0A1628]">{isFr ? 'Intéressé(e) par l\'IU-ZTF?' : 'Interested in ZTF-UI?'}</p>
-              <p className="text-sm text-gray-500">{isFr ? "Postulez dès maintenant pour l'année 2026–2027" : 'Apply now for the 2026–2027 academic year'}</p>
+          {admissionsOpen && (
+            <div className="mt-12 p-6 bg-gray-50 rounded-2xl border border-gray-100 flex flex-col sm:flex-row gap-4 items-center justify-between">
+              <div>
+                <p className="font-bold text-[#0A1628]">{fr ? "Intéressé(e) par l'IU-ZTF ?" : 'Interested in ZTF University?'}</p>
+                <p className="text-sm text-gray-600">{fr ? `Postulez dès maintenant pour l'année ${academicYear}` : `Apply now for the ${academicYear} academic year`}</p>
+              </div>
+              <Link href={`/${locale}/admission/apply`} className="inline-flex items-center gap-2 bg-[#C9A84C] text-[#0A1628] font-bold px-6 py-3 rounded-xl hover:bg-[#E8C96A] transition text-sm flex-shrink-0">
+                {fr ? 'Postuler maintenant' : 'Apply now'}
+              </Link>
             </div>
-            <Link href={`/${locale}/admission/apply`}
-              className="inline-flex items-center gap-2 bg-[#C9A84C] text-[#0A1628] font-bold px-6 py-3 rounded-xl hover:bg-[#E8C96A] transition text-sm flex-shrink-0">
-              {isFr ? 'Postuler Maintenant' : 'Apply Now'}
-            </Link>
-          </div>
+          )}
         </div>
       </article>
+
+      {related.length > 0 && (
+        <section className="py-12 bg-gray-50" aria-labelledby="related-heading">
+          <div className="max-w-6xl mx-auto px-4 sm:px-6">
+            <h2 id="related-heading" className="text-2xl font-bold text-[#0A1628] font-heading mb-6">{fr ? 'Articles similaires' : 'Related articles'}</h2>
+            <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-6">
+              {related.map(p => (
+                <Link key={p.id} href={`/${locale}/blog/${p.slug}`} className="bg-white rounded-2xl overflow-hidden shadow-sm hover:shadow-lg transition group">
+                  <div className="relative h-40 bg-gray-100">
+                    {p.cover_image && <Image src={p.cover_image} alt="" fill className="object-cover" sizes="(max-width: 640px) 100vw, 33vw" unoptimized={!isOptimizable(p.cover_image)} />}
+                  </div>
+                  <h3 className="p-4 font-bold text-[#0A1628] text-sm line-clamp-2 group-hover:text-[#A8893E]">{(fr ? p.title_fr : p.title_en) || p.title_en}</h3>
+                </Link>
+              ))}
+            </div>
+          </div>
+        </section>
+      )}
     </>
   );
 }

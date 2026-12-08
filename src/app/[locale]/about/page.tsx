@@ -1,4 +1,13 @@
-export const dynamic = 'force-dynamic';
+import type { Metadata } from 'next';
+import CmsHero from '@/components/shared/CmsHero';
+import { getPageData } from '@/lib/cms';
+
+export const revalidate = 60;
+
+export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }): Promise<Metadata> {
+  const { locale } = await params;
+  return { title: locale === 'fr' ? 'À propos | IU-ZTF' : 'About Us | ZTF University Institute', alternates: { canonical: `/${locale}/about` } };
+}
 import Image from 'next/image';
 import { Star, Heart, Lightbulb, Users, Globe, Shield, Award, BookOpen, FlaskConical } from 'lucide-react';
 
@@ -26,23 +35,19 @@ export default async function AboutPage({ params }: { params: Promise<{ locale: 
   const { locale } = await params;
   const isFr = locale === 'fr';
 
-  const uniName = isFr ? 'Institut Universitaire ZTF (IU-ZTF)' : 'ZTF University Institute (ZTF-UI)';
+  const page = await getPageData('about');
+  const ident = (page.identity || {}) as Record<string, string>;
+  const mission = (page.mission || {}) as Record<string, string>;
+  const pick = (o: Record<string, string>, k: string) => (isFr ? o[`${k}_fr`] : o[`${k}_en`]) || o[`${k}_en`] || '';
+  const uniName = pick(ident, 'university_name') || (isFr ? 'Institut Universitaire ZTF (IU-ZTF)' : 'ZTF University Institute (ZTF-UI)');
+  const missionText = pick(mission, 'mission');
+  const visionText = pick(mission, 'vision');
+  const historyText = pick((page.history || {}) as Record<string, string>, 'history');
 
   return (
     <>
-      {/* Hero */}
-      <section className="relative pt-16 lg:pt-20">
-        <div className="relative h-64 md:h-80 overflow-hidden">
-          <Image src="/images/2.jpg" alt={uniName} fill className="object-cover" />
-          <div className="absolute inset-0 bg-[#0A1628]/70" />
-          <div className="relative h-full flex flex-col items-center justify-center text-center px-4">
-            <h1 className="text-3xl md:text-5xl font-bold text-white font-heading mb-3">{uniName}</h1>
-            <p className="text-gray-300 text-base md:text-lg max-w-2xl">
-              {isFr ? 'Une université chrétienne à intégration de foi à Bertoua, Cameroun' : 'A faith-integrated Christian university in Bertoua, Cameroon'}
-            </p>
-          </div>
-        </div>
-      </section>
+      <CmsHero pageKey="about" locale={locale} fallbackImage="/images/2.jpg" fallbackTitle={uniName}
+        fallbackSubtitle={isFr ? 'Une université chrétienne à intégration de foi à Bertoua, Cameroun' : 'A faith-integrated Christian university in Bertoua, Cameroon'} />
 
       {/* Mission & Vision */}
       <section className="py-16 bg-white">
@@ -50,24 +55,24 @@ export default async function AboutPage({ params }: { params: Promise<{ locale: 
           <div className="grid md:grid-cols-2 gap-8">
             <div className="bg-[#0A1628] text-white rounded-2xl p-8">
               <div className="w-12 h-12 bg-[#C9A84C] rounded-xl flex items-center justify-center mb-5">
-                <Star className="w-6 h-6 text-[#0A1628]" />
+                <Star className="w-6 h-6 text-[#0A1628]" aria-hidden="true" />
               </div>
               <h2 className="text-2xl font-bold font-heading text-[#C9A84C] mb-3">{isFr ? 'Notre Mission' : 'Our Mission'}</h2>
               <p className="text-gray-300 leading-relaxed">
-                {isFr
+                {missionText || (isFr
                   ? 'Offrir une éducation académiquement excellente et intégrée à la foi, qui habilite les étudiants à devenir des leaders innovants au service de Dieu, de l\'Afrique et du monde.'
-                  : 'To provide faith-integrated, academically excellent education that empowers students to become innovative leaders who serve God, Africa, and the world.'}
+                  : 'To provide faith-integrated, academically excellent education that empowers students to become innovative leaders who serve God, Africa, and the world.')}
               </p>
             </div>
             <div className="bg-[#C9A84C] rounded-2xl p-8">
               <div className="w-12 h-12 bg-[#0A1628] rounded-xl flex items-center justify-center mb-5">
-                <Globe className="w-6 h-6 text-[#C9A84C]" />
+                <Globe className="w-6 h-6 text-[#C9A84C]" aria-hidden="true" />
               </div>
               <h2 className="text-2xl font-bold font-heading text-[#0A1628] mb-3">{isFr ? 'Notre Vision' : 'Our Vision'}</h2>
               <p className="text-[#0A1628]/80 leading-relaxed">
-                {isFr
+                {visionText || (isFr
                   ? 'Être la principale université chrétienne d\'Afrique Centrale, formant des diplômés qui allient valeurs bibliques, excellence professionnelle et engagement au service.'
-                  : 'To be the leading Christian university in Central Africa, producing graduates who combine biblical values, professional excellence, and a heart for service.'}
+                  : 'To be the leading Christian university in Central Africa, producing graduates who combine biblical values, professional excellence, and a heart for service.')}
               </p>
             </div>
           </div>
@@ -110,7 +115,7 @@ export default async function AboutPage({ params }: { params: Promise<{ locale: 
               return (
                 <div key={v.en} className="text-center p-5 bg-white rounded-2xl border border-gray-100 shadow-sm hover:shadow-md transition">
                   <div className="w-12 h-12 bg-[#C9A84C]/10 rounded-xl flex items-center justify-center mx-auto mb-3">
-                    <Icon className="w-6 h-6 text-[#C9A84C]" />
+                    <Icon className="w-6 h-6 text-[#C9A84C]" aria-hidden="true" />
                   </div>
                   <p className="font-bold text-[#0A1628] text-sm font-heading">{isFr ? v.fr : v.en}</p>
                 </div>
@@ -251,7 +256,7 @@ export default async function AboutPage({ params }: { params: Promise<{ locale: 
                 return (
                   <div key={s.value} className="bg-white/5 border border-white/10 rounded-xl p-4 flex gap-4">
                     <div className="w-10 h-10 bg-[#C9A84C]/20 rounded-lg flex items-center justify-center flex-shrink-0">
-                      <Icon className="w-5 h-5 text-[#C9A84C]" />
+                      <Icon className="w-5 h-5 text-[#C9A84C]" aria-hidden="true" />
                     </div>
                     <div>
                       <div className="text-[#C9A84C] font-bold text-xl font-heading">{s.value}</div>
@@ -272,10 +277,10 @@ export default async function AboutPage({ params }: { params: Promise<{ locale: 
           <h2 className="text-2xl font-bold text-[#0A1628] font-heading mb-6">
             {isFr ? 'Notre Histoire' : 'Our History'}
           </h2>
-          <p className="text-gray-600 leading-relaxed text-lg">
-            {isFr
+          <p className="text-gray-600 leading-relaxed text-lg whitespace-pre-line">
+            {historyText || (isFr
               ? 'L\'Institut Universitaire ZTF a été créé en 2023 à Bertoua, au Cameroun — la terre même où le Prof. ZTF a vécu et servi. Bâtie sur l\'héritage d\'un homme qui croyait que l\'éducation était un acte d\'obéissance à Dieu, l\'IU-ZTF cherche à former la prochaine génération de chercheurs, professionnels et leaders africains qui transformeront le continent et le monde.'
-              : 'ZTF University Institute was established in 2023 in Bertoua, Cameroon — the very land where Prof. ZTF lived and served. Built on the legacy of a man who believed education was an act of obedience to God, ZTF-UI seeks to raise the next generation of African scholars, professionals, and leaders who will transform the continent and the world.'}
+              : 'ZTF University Institute was established in 2023 in Bertoua, Cameroon — the very land where Prof. ZTF lived and served. Built on the legacy of a man who believed education was an act of obedience to God, ZTF-UI seeks to raise the next generation of African scholars, professionals, and leaders who will transform the continent and the world.')}
           </p>
         </div>
       </section>
@@ -289,7 +294,7 @@ export default async function AboutPage({ params }: { params: Promise<{ locale: 
           <div className="rounded-2xl overflow-hidden shadow-xl h-80 border border-gray-200">
             <iframe
               src="https://www.google.com/maps/embed?pb=!1m18!1m12!1m3!1d127658.0!2d13.679!3d4.579!2m3!1f0!2f0!3f0!3m2!1i1024!2i768!4f13.1!3m3!1m2!1s0x1063a3f30843e8f3%3A0xc60ceadfa3b0e6e0!2sBertoua%2C%20Cameroon!5e0!3m2!1sen!2scm!4v1700000000000!5m2!1sen!2scm"
-              width="100%" height="100%" style={{ border: 0 }} allowFullScreen loading="lazy" referrerPolicy="no-referrer-when-downgrade"
+              title={isFr ? 'Carte du campus' : 'Campus map'} width="100%" height="100%" style={{ border: 0 }} allowFullScreen loading="lazy" referrerPolicy="no-referrer-when-downgrade"
             />
           </div>
         </div>

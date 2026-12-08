@@ -1,5 +1,3 @@
-// To reset password: Go to Supabase Dashboard → Authentication → Users
-// Find ztfuniversityinstitute@gmail.com → Click "Send password reset" or manually update password in Supabase Auth
 'use client';
 import { useState } from 'react';
 import Link from 'next/link';
@@ -23,7 +21,7 @@ export default function PasswordResetPage() {
       const { createClientClient } = await import('@/lib/supabase/client');
       const supabase = createClientClient();
       const { error: resetError } = await supabase.auth.resetPasswordForEmail(email.trim().toLowerCase(), {
-        redirectTo: `${window.location.origin}/iuztf-management/login`,
+        redirectTo: `${window.location.origin}/iuztf-management/login/update-password`,
       });
       if (resetError) {
         setError(resetError.message);
@@ -73,7 +71,7 @@ export default function PasswordResetPage() {
                     value={email}
                     onChange={e => setEmail(e.target.value)}
                     onKeyDown={e => e.key === 'Enter' && handleReset()}
-                    placeholder="ztfuniversityinstitute@gmail.com"
+                    placeholder="you@ztfuniversity.com"
                     autoFocus
                     className="w-full pl-9 pr-4 py-3 bg-[#162845] border border-white/10 rounded-xl text-white placeholder-gray-500 text-sm focus:border-[#C9A84C] outline-none transition"
                   />

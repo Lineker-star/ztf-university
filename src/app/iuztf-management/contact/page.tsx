@@ -117,16 +117,17 @@ export default function AdminContactPage() {
     if (!selected || !replyText.trim()) return;
     setReplyStatus('sending');
     try {
-      const res = await fetch('/api/portal/send-reply', {
+      const res = await fetch('/api/admin/send-reply', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
+          messageId: selected.id,
           to: selected.email,
           subject: `Re: ${selected.subject || 'Your message'}`,
           message: replyText,
         }),
       });
-      if (!res.ok) throw new Error('Send failed');
+      if (!res.ok) { const j = await res.json().catch(() => ({})); throw new Error(j.error || 'Send failed'); }
       // Mark reply_sent
       await supabase.from('contact_messages').update({ reply_sent: true }).eq('id', selected.id);
       setMessages(prev => prev.map(m => m.id === selected.id ? { ...m, reply_sent: true } : m));

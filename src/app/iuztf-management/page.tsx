@@ -1,269 +1,218 @@
 'use client';
-import { useState, useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import Link from 'next/link';
-import { Users, FileText, Image, BookOpen, MessageSquare, Clock, CheckCircle, XCircle, GraduationCap, TrendingUp, Plus, Download } from 'lucide-react';
+import {
+  ClipboardList, Mail, Clock, CheckCircle, AlertTriangle, GraduationCap, BadgeDollarSign, Share2, FileText,
+  Building2, Plus, ArrowRight, Loader2, Users,
+} from 'lucide-react';
+import { Card } from '@/components/admin/ui';
+import { useAdmin } from './AdminLayoutClient';
 
-type Stats = {
-  total_applications: number;
-  pending: number;
-  under_review: number;
-  accepted: number;
-  rejected: number;
-  enrolled: number;
-  waitlisted: number;
-  faculty_count: number;
-  blog_posts: number;
-  gallery_images: number;
-  unread_messages: number;
-};
+interface AppRow { id: string; application_number: string; first_name: string; last_name: string; program_applied: string; status: string; created_at: string }
+interface MsgRow { id: string; name: string; subject: string | null; is_read: boolean; created_at: string }
+interface Data {
+  apps: AppRow[]; byStatus: Record<string, number>; last7: number; unread: number; messages: MsgRow[];
+  programmes: number; missingFees: number; runningAds: number; social: number; posts: number; faculty: number; appsTable: boolean;
+}
 
-type Application = {
-  application_number: string;
-  first_name: string;
-  last_name: string;
-  program_applied: string;
-  school_applied: string;
-  status: string;
-  created_at: string;
-};
+const STATUS = [
+  { key: 'pending', label: 'Pending', cls: 'bg-yellow-100 text-yellow-800' },
+  { key: 'under_review', label: 'Under review', cls: 'bg-blue-100 text-blue-800' },
+  { key: 'accepted', label: 'Accepted', cls: 'bg-green-100 text-green-800' },
+  { key: 'waitlisted', label: 'Waitlisted', cls: 'bg-orange-100 text-orange-800' },
+  { key: 'rejected', label: 'Rejected', cls: 'bg-red-100 text-red-800' },
+  { key: 'enrolled', label: 'Enrolled', cls: 'bg-purple-100 text-purple-800' },
+];
 
-type Message = {
-  id: string;
-  name: string;
-  subject: string;
-  email: string;
-  is_read: boolean;
-  created_at: string;
-};
-
-const STATUS_COLORS: Record<string, string> = {
-  pending: 'bg-yellow-100 text-yellow-800',
-  under_review: 'bg-blue-100 text-blue-800',
-  accepted: 'bg-green-100 text-green-800',
-  rejected: 'bg-red-100 text-red-800',
-  waitlisted: 'bg-orange-100 text-orange-800',
-  enrolled: 'bg-purple-100 text-purple-800',
+const greeting = () => { const h = new Date().getHours(); return h < 12 ? 'Good morning' : h < 18 ? 'Good afternoon' : 'Good evening'; };
+const ago = (iso: string) => {
+  const m = Math.round((Date.now() - new Date(iso).getTime()) / 60000);
+  if (m < 60) return `${m} min ago`; const h = Math.round(m / 60); if (h < 24) return `${h} h ago`; return `${Math.round(h / 24)} d ago`;
 };
 
 export default function AdminDashboard() {
-  const [stats, setStats] = useState<Stats>({
-    total_applications: 0, pending: 0, under_review: 0, accepted: 0,
-    rejected: 0, enrolled: 0, waitlisted: 0, faculty_count: 0,
-    blog_posts: 0, gallery_images: 0, unread_messages: 0,
-  });
-  const [recentApps, setRecentApps] = useState<Application[]>([]);
-  const [recentMessages, setRecentMessages] = useState<Message[]>([]);
-  const [loading, setLoading] = useState(true);
+  const admin = useAdmin();
+  const [d, setD] = useState<Data | null>(null);
 
   useEffect(() => {
-    const fetchData = async () => {
-      try {
-        const { createClientClient } = await import('@/lib/supabase/client');
-        const supabase = createClientClient();
-
-        const [appsRes, messagesRes] = await Promise.all([
-          supabase.from('applications').select('application_number, first_name, last_name, program_applied, school_applied, status, created_at').order('created_at', { ascending: false }).limit(5),
-          supabase.from('contact_messages').select('id, name, subject, email, is_read, created_at').order('created_at', { ascending: false }).limit(5),
-        ]);
-
-        if (appsRes.data) setRecentApps(appsRes.data);
-        if (messagesRes.data) setRecentMessages(messagesRes.data);
-
-        // Get counts
-        const [allApps, unread] = await Promise.all([
-          supabase.from('applications').select('status'),
-          supabase.from('contact_messages').select('id', { count: 'exact' }).eq('is_read', false),
-        ]);
-
-        if (allApps.data) {
-          const s: Stats = { total_applications: allApps.data.length, pending: 0, under_review: 0, accepted: 0, rejected: 0, enrolled: 0, waitlisted: 0, faculty_count: 0, blog_posts: 0, gallery_images: 0, unread_messages: unread.count || 0 };
-          allApps.data.forEach(a => { if (a.status in s) (s as Record<string, number>)[a.status]++; });
-          setStats(s);
-        }
-      } catch {
-        // DB not configured — show demo data
-        setStats({ total_applications: 0, pending: 0, under_review: 0, accepted: 0, rejected: 0, enrolled: 0, waitlisted: 0, faculty_count: 8, blog_posts: 6, gallery_images: 6, unread_messages: 0 });
-      } finally {
-        setLoading(false);
-      }
-    };
-    fetchData();
+    (async () => {
+      const { createClientClient } = await import('@/lib/supabase/client');
+      const db = createClientClient();
+      const now = new Date().toISOString();
+      const weekAgo = new Date(Date.now() - 7 * 864e5).toISOString();
+      const count = (r: { count: number | null }) => r.count ?? 0;
+      const [recent, statuses, week, unread, msgs, progs, missing, ads, social, posts, faculty] = await Promise.all([
+        db.from('applications').select('id, application_number, first_name, last_name, program_applied, status, created_at').order('created_at', { ascending: false }).limit(6),
+        db.from('applications').select('status'),
+        db.from('applications').select('id', { count: 'exact', head: true }).gte('created_at', weekAgo),
+        db.from('contact_messages').select('id', { count: 'exact', head: true }).eq('is_read', false),
+        db.from('contact_messages').select('id, name, subject, is_read, created_at').order('created_at', { ascending: false }).limit(5),
+        db.from('cms_programs').select('id', { count: 'exact', head: true }),
+        db.from('cms_programs').select('id', { count: 'exact', head: true }).is('tuition_fee_xaf', null).neq('is_active', false),
+        db.from('cms_ads').select('id, starts_at, ends_at').eq('is_active', true),
+        db.from('cms_social_links').select('id', { count: 'exact', head: true }).eq('is_active', true),
+        db.from('cms_blog_posts').select('id', { count: 'exact', head: true }).eq('is_published', true),
+        db.from('cms_faculty').select('id', { count: 'exact', head: true }).eq('is_active', true),
+      ]);
+      const byStatus: Record<string, number> = {};
+      ((statuses.data || []) as { status: string }[]).forEach(a => { byStatus[a.status] = (byStatus[a.status] || 0) + 1; });
+      const runningAds = ((ads.data || []) as { starts_at: string | null; ends_at: string | null }[])
+        .filter(a => (!a.starts_at || a.starts_at <= now) && (!a.ends_at || a.ends_at >= now)).length;
+      setD({
+        apps: (recent.data || []) as AppRow[], byStatus, last7: count(week), unread: count(unread), messages: (msgs.data || []) as MsgRow[],
+        programmes: count(progs), missingFees: count(missing), runningAds, social: count(social), posts: count(posts), faculty: count(faculty),
+        appsTable: !recent.error,
+      });
+    })();
   }, []);
 
-  const statCards = [
-    { label: 'Total Applications', value: stats.total_applications, icon: FileText, color: 'bg-blue-500', href: '/iuztf-management/admissions' },
-    { label: 'Pending Review', value: stats.pending, icon: Clock, color: 'bg-yellow-500', href: '/iuztf-management/admissions?status=pending' },
-    { label: 'Accepted', value: stats.accepted, icon: CheckCircle, color: 'bg-green-500', href: '/iuztf-management/admissions?status=accepted' },
-    { label: 'Faculty Members', value: stats.faculty_count || 8, icon: Users, color: 'bg-indigo-500', href: '/iuztf-management/faculty' },
-    { label: 'Blog Posts', value: stats.blog_posts || 6, icon: BookOpen, color: 'bg-purple-500', href: '/iuztf-management/blog' },
-    { label: 'Gallery Images', value: stats.gallery_images || 6, icon: Image, color: 'bg-pink-500', href: '/iuztf-management/gallery' },
-    { label: 'Unread Messages', value: stats.unread_messages, icon: MessageSquare, color: 'bg-red-500', href: '/iuztf-management/contact' },
-    { label: 'Enrolled Students', value: stats.enrolled, icon: GraduationCap, color: 'bg-teal-500', href: '/iuztf-management/admissions?status=enrolled' },
+  if (!d) return <div className="flex justify-center py-24"><Loader2 className="w-8 h-8 animate-spin text-[#C9A84C]" aria-label="Loading dashboard" /></div>;
+
+  const total = Object.values(d.byStatus).reduce((a, b) => a + b, 0);
+  const tiles = [
+    { label: 'Applications', value: total, sub: `${d.last7} in the last 7 days`, icon: ClipboardList, href: '/iuztf-management/admissions' },
+    { label: 'Awaiting decision', value: (d.byStatus.pending || 0) + (d.byStatus.under_review || 0), sub: 'pending + under review', icon: Clock, href: '/iuztf-management/admissions' },
+    { label: 'Accepted / enrolled', value: (d.byStatus.accepted || 0) + (d.byStatus.enrolled || 0), sub: 'this cycle', icon: CheckCircle, href: '/iuztf-management/admissions' },
+    { label: 'Unread messages', value: d.unread, sub: 'from the contact form', icon: Mail, href: '/iuztf-management/contact' },
   ];
+  const tasks = [
+    !d.appsTable && { text: 'Run the database update (supabase/RUN_IN_SQL_EDITOR.sql) so online applications can be stored.', href: '/iuztf-management/academics', tone: 'red' },
+    d.missingFees > 0 && { text: `${d.missingFees} programme(s) have no tuition fee yet.`, href: '/iuztf-management/academics', tone: 'amber' },
+    d.unread > 0 && { text: `${d.unread} unread message(s) waiting for a reply.`, href: '/iuztf-management/contact', tone: 'amber' },
+    (d.byStatus.pending || 0) > 0 && { text: `${d.byStatus.pending} new application(s) to review.`, href: '/iuztf-management/admissions', tone: 'amber' },
+    d.social === 0 && { text: 'No social media links are shown on the site.', href: '/iuztf-management/social', tone: 'amber' },
+  ].filter(Boolean) as { text: string; href: string; tone: string }[];
 
   return (
-    <div>
-      <div className="mb-8 flex items-center justify-between">
+    <div className="max-w-7xl mx-auto space-y-6">
+      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3">
         <div>
-          <h1 className="text-2xl font-bold text-[#0A1628] font-heading">Dashboard</h1>
-          <p className="text-gray-500 text-sm mt-1">Welcome back. Here&apos;s what&apos;s happening at ZTF University.</p>
+          <h1 className="text-2xl font-bold text-[#0A1628] font-heading">{greeting()}{admin?.fullName ? `, ${admin.fullName.split(' ')[0]}` : ''}</h1>
+          <p className="text-gray-600 text-sm">Here is what is happening on the ZTF University website.</p>
         </div>
-        <div className="hidden sm:flex gap-2">
-          <Link href="/iuztf-management/admissions" className="flex items-center gap-1 bg-[#0A1628] text-white text-xs font-bold px-4 py-2 rounded-xl hover:bg-[#C9A84C] hover:text-[#0A1628] transition">
-            <Plus className="w-3.5 h-3.5" /> New Admission
-          </Link>
-          <Link href="/iuztf-management/blog" className="flex items-center gap-1 border border-gray-200 text-gray-600 text-xs font-bold px-4 py-2 rounded-xl hover:border-[#C9A84C] transition">
-            <Plus className="w-3.5 h-3.5" /> New Post
-          </Link>
+        <div className="flex flex-wrap gap-2">
+          <Link href="/iuztf-management/blog/new" className="inline-flex items-center gap-1.5 bg-white border border-gray-300 text-sm font-semibold px-3 py-2 rounded-lg hover:bg-gray-50"><Plus className="w-4 h-4" />News post</Link>
+          <Link href="/iuztf-management/publicity" className="inline-flex items-center gap-1.5 bg-white border border-gray-300 text-sm font-semibold px-3 py-2 rounded-lg hover:bg-gray-50"><Plus className="w-4 h-4" />Campaign</Link>
+          <Link href="/iuztf-management/academics" className="inline-flex items-center gap-1.5 bg-[#C9A84C] text-[#0A1628] text-sm font-bold px-3 py-2 rounded-lg hover:bg-[#E8C96A]"><BadgeDollarSign className="w-4 h-4" />Update fees</Link>
         </div>
       </div>
 
-      {/* Stats Grid */}
-      <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-4 mb-8">
-        {statCards.map(card => {
-          const Icon = card.icon;
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+        {tiles.map(t => {
+          const Icon = t.icon;
           return (
-            <Link key={card.label} href={card.href}
-              className="bg-white rounded-2xl p-5 border border-gray-100 shadow-sm hover:shadow-md transition group">
+            <Link key={t.label} href={t.href} className="bg-white rounded-2xl border border-gray-200 shadow-sm p-5 hover:shadow-md transition group">
               <div className="flex items-center justify-between mb-3">
-                <div className={`w-9 h-9 ${card.color} rounded-xl flex items-center justify-center`}>
-                  <Icon className="w-4.5 h-4.5 text-white" style={{ width: '18px', height: '18px' }} />
-                </div>
-                <TrendingUp className="w-4 h-4 text-gray-300 group-hover:text-[#C9A84C] transition" />
+                <p className="text-xs font-bold uppercase tracking-wide text-gray-500">{t.label}</p>
+                <Icon className="w-5 h-5 text-[#A8893E]" aria-hidden="true" />
               </div>
-              <p className="text-2xl font-bold text-[#0A1628] font-heading">
-                {loading ? '—' : card.value}
-              </p>
-              <p className="text-gray-500 text-xs mt-1">{card.label}</p>
+              <p className="text-3xl font-bold text-[#0A1628] tabular-nums">{t.value.toLocaleString()}</p>
+              <p className="text-xs text-gray-500 mt-1">{t.sub}</p>
             </Link>
           );
         })}
       </div>
 
-      <div className="grid lg:grid-cols-2 gap-6 mb-6">
-        {/* Application Status Breakdown */}
-        <div className="bg-white rounded-2xl border border-gray-100 shadow-sm p-6">
-          <h3 className="font-bold text-[#0A1628] font-heading mb-4">Application Status Overview</h3>
-          <div className="space-y-3">
-            {[
-              { label: 'Pending', value: stats.pending, color: 'bg-yellow-400' },
-              { label: 'Under Review', value: stats.under_review, color: 'bg-blue-400' },
-              { label: 'Accepted', value: stats.accepted, color: 'bg-green-400' },
-              { label: 'Waitlisted', value: stats.waitlisted, color: 'bg-orange-400' },
-              { label: 'Enrolled', value: stats.enrolled, color: 'bg-purple-400' },
-              { label: 'Rejected', value: stats.rejected, color: 'bg-red-400' },
-            ].map(s => (
-              <div key={s.label} className="flex items-center gap-3">
-                <div className="w-24 text-xs text-gray-500 font-medium">{s.label}</div>
-                <div className="flex-1 h-2 bg-gray-100 rounded-full overflow-hidden">
-                  <div
-                    className={`h-full ${s.color} rounded-full`}
-                    style={{ width: stats.total_applications > 0 ? `${(s.value / stats.total_applications) * 100}%` : '0%' }}
-                  />
-                </div>
-                <div className="w-8 text-right text-xs font-bold text-[#0A1628]">{s.value}</div>
-              </div>
+      {tasks.length > 0 && (
+        <Card className="p-5">
+          <h2 className="font-bold text-[#0A1628] mb-3 flex items-center gap-2"><AlertTriangle className="w-4 h-4 text-amber-600" aria-hidden="true" />Needs attention</h2>
+          <ul className="space-y-2">
+            {tasks.map(t => (
+              <li key={t.text}>
+                <Link href={t.href} className={`flex items-center gap-3 text-sm rounded-lg px-3 py-2 border ${t.tone === 'red' ? 'bg-red-50 border-red-100 text-red-900' : 'bg-amber-50 border-amber-100 text-amber-900'} hover:opacity-90`}>
+                  <span className="flex-1">{t.text}</span><ArrowRight className="w-4 h-4" aria-hidden="true" />
+                </Link>
+              </li>
             ))}
-          </div>
-          <Link href="/iuztf-management/admissions" className="mt-4 inline-flex items-center gap-1 text-xs text-[#C9A84C] font-bold hover:underline">
-            Manage All Applications →
-          </Link>
-        </div>
+          </ul>
+        </Card>
+      )}
 
-        {/* Quick Actions */}
-        <div className="bg-white rounded-2xl border border-gray-100 shadow-sm p-6">
-          <h3 className="font-bold text-[#0A1628] font-heading mb-4">Quick Actions</h3>
-          <div className="grid grid-cols-2 gap-3">
-            {[
-              { icon: '📝', label: 'New Blog Post', href: '/iuztf-management/blog' },
-              { icon: '🖼️', label: 'Upload Images', href: '/iuztf-management/gallery' },
-              { icon: '👨‍🏫', label: 'Add Faculty', href: '/iuztf-management/faculty' },
-              { icon: '📋', label: 'View Applications', href: '/iuztf-management/admissions' },
-              { icon: '🏛️', label: 'Manage Institutes', href: '/iuztf-management/institutes' },
-              { icon: '🔬', label: 'Research', href: '/iuztf-management/research' },
-            ].map(a => (
-              <Link key={a.label} href={a.href}
-                className="flex items-center gap-2 p-3 bg-gray-50 rounded-xl hover:bg-[#C9A84C]/10 hover:border-[#C9A84C] border border-transparent transition text-sm font-semibold text-[#0A1628]">
-                <span className="text-base">{a.icon}</span>
-                {a.label}
-              </Link>
-            ))}
+      <div className="grid lg:grid-cols-3 gap-6">
+        <Card className="lg:col-span-2 overflow-hidden">
+          <div className="flex items-center justify-between px-5 py-4 border-b border-gray-100">
+            <h2 className="font-bold text-[#0A1628]">Latest applications</h2>
+            <Link href="/iuztf-management/admissions" className="text-sm text-[#A8893E] font-semibold hover:underline">View all</Link>
           </div>
-          <Link href="/iuztf-management/admissions"
-            className="mt-4 flex items-center gap-2 text-xs text-gray-500 hover:text-[#C9A84C] transition">
-            <Download className="w-3.5 h-3.5" /> Export All Applications to Excel
-          </Link>
-        </div>
-      </div>
-
-      <div className="grid lg:grid-cols-2 gap-6">
-        {/* Recent Applications */}
-        <div className="bg-white rounded-2xl border border-gray-100 shadow-sm overflow-hidden">
-          <div className="p-5 border-b border-gray-100 flex items-center justify-between">
-            <h3 className="font-bold text-[#0A1628] font-heading">Recent Applications</h3>
-            <Link href="/iuztf-management/admissions" className="text-xs text-[#C9A84C] font-bold hover:underline">View All</Link>
-          </div>
-          {loading ? (
-            <div className="p-8 text-center text-gray-400 text-sm">Loading...</div>
-          ) : recentApps.length === 0 ? (
-            <div className="p-8 text-center text-gray-400 text-sm">
-              No applications yet.<br />
-              <span className="text-xs">Configure your Supabase connection to see live data.</span>
-            </div>
-          ) : (
-            <div className="divide-y divide-gray-50">
-              {recentApps.map(app => (
-                <div key={app.application_number} className="px-5 py-3.5 hover:bg-gray-50 transition flex items-center justify-between gap-3">
-                  <div className="min-w-0">
-                    <p className="font-semibold text-[#0A1628] text-sm truncate">{app.first_name} {app.last_name}</p>
-                    <p className="text-gray-400 text-xs truncate">{app.program_applied}</p>
-                  </div>
-                  <span className={`text-xs font-bold px-2 py-0.5 rounded-full flex-shrink-0 ${STATUS_COLORS[app.status] || 'bg-gray-100 text-gray-600'}`}>
-                    {app.status.replace('_', ' ')}
-                  </span>
-                </div>
-              ))}
-            </div>
-          )}
-        </div>
-
-        {/* Recent Messages */}
-        <div className="bg-white rounded-2xl border border-gray-100 shadow-sm overflow-hidden">
-          <div className="p-5 border-b border-gray-100 flex items-center justify-between">
-            <h3 className="font-bold text-[#0A1628] font-heading">Recent Messages</h3>
-            <Link href="/iuztf-management/contact" className="text-xs text-[#C9A84C] font-bold hover:underline">View All</Link>
-          </div>
-          {loading ? (
-            <div className="p-8 text-center text-gray-400 text-sm">Loading...</div>
-          ) : recentMessages.length === 0 ? (
-            <div className="p-8 text-center text-gray-400 text-sm">
-              No messages yet.
-            </div>
-          ) : (
-            <div className="divide-y divide-gray-50">
-              {recentMessages.map(msg => (
-                <div key={msg.id} className="px-5 py-3.5 hover:bg-gray-50 transition flex items-center gap-3">
-                  <div className="flex-1 min-w-0">
-                    <div className="flex items-center gap-2">
-                      <p className="font-semibold text-[#0A1628] text-sm">{msg.name}</p>
-                      {!msg.is_read && <span className="w-2 h-2 bg-red-500 rounded-full flex-shrink-0" />}
+          {d.apps.length === 0 ? <p className="p-6 text-sm text-gray-500">No applications yet.</p> : (
+            <ul className="divide-y divide-gray-100">
+              {d.apps.map(a => {
+                const st = STATUS.find(s => s.key === a.status) || STATUS[0];
+                return (
+                  <li key={a.id} className="flex items-center gap-3 px-5 py-3">
+                    <div className="w-9 h-9 rounded-full bg-[#0A1628] text-[#C9A84C] flex items-center justify-center text-sm font-bold flex-shrink-0">{a.first_name.charAt(0)}{a.last_name.charAt(0)}</div>
+                    <div className="flex-1 min-w-0">
+                      <p className="text-sm font-semibold text-[#0A1628] truncate">{a.first_name} {a.last_name} <span className="text-gray-400 font-normal">· {a.application_number}</span></p>
+                      <p className="text-xs text-gray-500 truncate">{a.program_applied}</p>
                     </div>
-                    <p className="text-gray-400 text-xs truncate">{msg.subject || 'No subject'}</p>
-                  </div>
-                  <p className="text-xs text-gray-300 flex-shrink-0">{new Date(msg.created_at).toLocaleDateString()}</p>
-                </div>
-              ))}
-            </div>
+                    <span className={`text-[11px] font-bold px-2 py-0.5 rounded-full ${st.cls}`}>{st.label}</span>
+                    <span className="text-xs text-gray-400 hidden sm:block w-16 text-right">{ago(a.created_at)}</span>
+                  </li>
+                );
+              })}
+            </ul>
           )}
-        </div>
+        </Card>
+
+        <Card className="p-5">
+          <h2 className="font-bold text-[#0A1628] mb-3">Applications by status</h2>
+          <ul className="space-y-2">
+            {STATUS.map(s => (
+              <li key={s.key} className="flex items-center justify-between text-sm">
+                <span className={`text-[11px] font-bold px-2 py-0.5 rounded-full ${s.cls}`}>{s.label}</span>
+                <span className="font-semibold text-[#0A1628] tabular-nums">{d.byStatus[s.key] || 0}</span>
+              </li>
+            ))}
+          </ul>
+        </Card>
       </div>
 
-      {/* DB Info box */}
-      <div className="mt-6 bg-[#C9A84C]/10 border border-[#C9A84C]/20 rounded-2xl p-5">
-        <p className="text-[#0A1628] font-semibold text-sm">
-          💡 <strong>Supabase Connected</strong> — Live data from your database is shown above.
-          Run the SQL migrations from the Build Guide to create all CMS tables.
-        </p>
+      <div className="grid lg:grid-cols-3 gap-6">
+        <Card className="lg:col-span-2 overflow-hidden">
+          <div className="flex items-center justify-between px-5 py-4 border-b border-gray-100">
+            <h2 className="font-bold text-[#0A1628]">Recent messages</h2>
+            <Link href="/iuztf-management/contact" className="text-sm text-[#A8893E] font-semibold hover:underline">Open inbox</Link>
+          </div>
+          {d.messages.length === 0 ? <p className="p-6 text-sm text-gray-500">No messages yet.</p> : (
+            <ul className="divide-y divide-gray-100">
+              {d.messages.map(m => (
+                <li key={m.id} className="flex items-center gap-3 px-5 py-3">
+                  <span className={`w-2 h-2 rounded-full flex-shrink-0 ${m.is_read ? 'bg-gray-200' : 'bg-red-500'}`} aria-label={m.is_read ? 'Read' : 'Unread'} />
+                  <div className="flex-1 min-w-0">
+                    <p className={`text-sm truncate ${m.is_read ? 'text-gray-700' : 'font-semibold text-[#0A1628]'}`}>{m.name}</p>
+                    <p className="text-xs text-gray-500 truncate">{m.subject || '(no subject)'}</p>
+                  </div>
+                  <span className="text-xs text-gray-400">{ago(m.created_at)}</span>
+                </li>
+              ))}
+            </ul>
+          )}
+        </Card>
+
+        <Card className="p-5">
+          <h2 className="font-bold text-[#0A1628] mb-3">Website content</h2>
+          <ul className="space-y-3 text-sm">
+            {[
+              { icon: Building2, label: 'Programmes', value: d.programmes, href: '/iuztf-management/academics' },
+              { icon: Users, label: 'Faculty & staff', value: d.faculty, href: '/iuztf-management/faculty' },
+              { icon: FileText, label: 'Published posts', value: d.posts, href: '/iuztf-management/blog' },
+              { icon: BadgeDollarSign, label: 'Campaigns running', value: d.runningAds, href: '/iuztf-management/publicity' },
+              { icon: Share2, label: 'Social links', value: d.social, href: '/iuztf-management/social' },
+              { icon: GraduationCap, label: 'Missing fees', value: d.missingFees, href: '/iuztf-management/academics' },
+            ].map(r => {
+              const Icon = r.icon;
+              return (
+                <li key={r.label}>
+                  <Link href={r.href} className="flex items-center gap-3 hover:text-[#A8893E]">
+                    <Icon className="w-4 h-4 text-gray-400" aria-hidden="true" />
+                    <span className="flex-1 text-gray-700">{r.label}</span>
+                    <span className="font-semibold text-[#0A1628] tabular-nums">{r.value}</span>
+                  </Link>
+                </li>
+              );
+            })}
+          </ul>
+        </Card>
       </div>
     </div>
   );

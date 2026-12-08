@@ -1,67 +1,52 @@
 import Link from 'next/link';
-import { useTranslations, useLocale } from 'next-intl';
+import { useLocale, useTranslations } from 'next-intl';
 import SectionTitle from '@/components/shared/SectionTitle';
-import { ArrowRight, Leaf, Radio, Cpu, Heart, BarChart3, Scale, Users, Wrench, Globe } from 'lucide-react';
+import { ArrowRight, Building2, BookOpen, Layers } from 'lucide-react';
+import type { InstituteTree } from '@/lib/cms/academic';
+import { colorOf, KIND_LABEL } from '@/lib/cms/academic';
 
-const SCHOOLS = [
-  { key: 'agri', icon: Leaf, color: 'text-green-600', bg: 'bg-green-50' },
-  { key: 'comm', icon: Radio, color: 'text-blue-600', bg: 'bg-blue-50' },
-  { key: 'eng', icon: Cpu, color: 'text-orange-600', bg: 'bg-orange-50' },
-  { key: 'health', icon: Heart, color: 'text-red-600', bg: 'bg-red-50' },
-  { key: 'econ', icon: BarChart3, color: 'text-purple-600', bg: 'bg-purple-50' },
-  { key: 'law', icon: Scale, color: 'text-indigo-600', bg: 'bg-indigo-50' },
-  { key: 'hum', icon: Users, color: 'text-pink-600', bg: 'bg-pink-50' },
-  { key: 'vti_dev', icon: Wrench, color: 'text-yellow-600', bg: 'bg-yellow-50' },
-  { key: 'vti_hum', icon: Globe, color: 'text-teal-600', bg: 'bg-teal-50' },
-];
-
-export default function SchoolsPreview() {
+/** Institutes overview generated from Admin → Academics (structure & fees). */
+export default function SchoolsPreview({ tree }: { tree: InstituteTree[] }) {
   const t = useTranslations('schools');
   const locale = useLocale();
+  const fr = locale === 'fr';
 
   return (
-    <section className="py-20 bg-gray-50">
+    <section className="py-16 sm:py-20 bg-gray-50">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <SectionTitle
-          title={t('title')}
-          subtitle={t('subtitle')}
-          center
-        />
-
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6 mt-12">
-          {SCHOOLS.map(school => {
-            const Icon = school.icon;
+        <SectionTitle title={t('title')} subtitle={t('subtitle')} center />
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6 mt-10">
+          {tree.map(inst => {
+            const c = colorOf(inst.color);
+            const fields = inst.schools.reduce((n, s) => n + s.fields.length, 0) + inst.fields.length;
             return (
-              <div
-                key={school.key}
-                className="bg-white rounded-2xl p-6 border border-gray-100 shadow-sm hover:shadow-lg hover:-translate-y-1 transition-all duration-300 group"
-              >
-                <div className={`w-12 h-12 ${school.bg} ${school.color} rounded-xl flex items-center justify-center mb-4`}>
-                  <Icon className="w-6 h-6" />
+              <Link key={inst.id} href={`/${locale}/schools#${inst.code_en.toLowerCase()}`}
+                className={`bg-white rounded-2xl p-6 border-t-4 ${c.border} border-x border-b border-gray-100 shadow-sm hover:shadow-lg hover:-translate-y-1 transition-all duration-300 group flex flex-col`}>
+                <div className="flex items-center justify-between mb-4">
+                  <span className={`w-12 h-12 ${c.bg} ${c.text} rounded-xl flex items-center justify-center`}><Building2 className="w-6 h-6" aria-hidden="true" /></span>
+                  <span className={`text-xs font-bold px-2.5 py-1 rounded-full ${c.chip}`}>{fr ? KIND_LABEL[inst.kind].fr : KIND_LABEL[inst.kind].en}</span>
                 </div>
-                <h3 className="font-bold text-[#0A1628] mb-2 font-heading text-lg leading-snug">
-                  {t(`school_list.${school.key}.name` as 'school_list.agri.name')}
-                </h3>
-                <p className="text-gray-500 text-sm mb-4 line-clamp-2">
-                  {t(`school_list.${school.key}.desc` as 'school_list.agri.desc')}
-                </p>
-                <Link
-                  href={`/${locale}/schools`}
-                  className="inline-flex items-center gap-1 text-[#C9A84C] font-semibold text-sm hover:gap-2 transition-all"
-                >
-                  {t('view_programs')} <ArrowRight className="w-4 h-4" />
-                </Link>
-              </div>
+                <p className={`text-sm font-bold ${c.text}`}>{fr ? inst.code_fr : inst.code_en}</p>
+                <h3 className="font-bold text-[#0A1628] mb-2 font-heading text-lg leading-snug">{fr ? inst.name_fr : inst.name_en}</h3>
+                <p className="text-gray-600 text-sm mb-4 line-clamp-2 flex-1">{fr ? inst.description_fr : inst.description_en}</p>
+                <div className="flex flex-wrap gap-3 text-xs text-gray-600 mb-4">
+                  {inst.schools.length > 0 && <span className="flex items-center gap-1"><Layers className="w-3.5 h-3.5" aria-hidden="true" />{inst.schools.length} {fr ? 'écoles' : 'schools'}</span>}
+                  {fields > 0 && <span className="flex items-center gap-1"><Layers className="w-3.5 h-3.5" aria-hidden="true" />{fields} {fr ? 'filières' : 'fields'}</span>}
+                  {inst.programs.length > 0 && <span className="flex items-center gap-1"><BookOpen className="w-3.5 h-3.5" aria-hidden="true" />{inst.programs.length} programmes</span>}
+                </div>
+                <span className="inline-flex items-center gap-1 text-[#A8893E] font-semibold text-sm group-hover:gap-2 transition-all">
+                  {t('view_programs')} <ArrowRight className="w-4 h-4" aria-hidden="true" />
+                </span>
+              </Link>
             );
           })}
         </div>
-
-        <div className="text-center mt-10">
-          <Link
-            href={`/${locale}/schools`}
-            className="inline-flex items-center gap-2 bg-[#0A1628] text-white font-bold px-8 py-4 rounded-xl hover:bg-[#162845] transition"
-          >
-            View All Schools & Institutes <ArrowRight className="w-5 h-5" />
+        <div className="text-center mt-10 flex flex-col sm:flex-row gap-3 justify-center">
+          <Link href={`/${locale}/schools`} className="inline-flex items-center justify-center gap-2 bg-[#0A1628] text-white font-bold px-8 py-4 rounded-xl hover:bg-[#162845] transition">
+            {fr ? 'Toutes les écoles & instituts' : 'All schools & institutes'} <ArrowRight className="w-5 h-5" aria-hidden="true" />
+          </Link>
+          <Link href={`/${locale}/schools/programs`} className="inline-flex items-center justify-center gap-2 border-2 border-[#0A1628] text-[#0A1628] font-bold px-8 py-4 rounded-xl hover:bg-[#0A1628]/5 transition">
+            {fr ? 'Programmes & frais' : 'Programmes & fees'}
           </Link>
         </div>
       </div>

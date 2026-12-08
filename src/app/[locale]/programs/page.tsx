@@ -1,4 +1,3 @@
-export const dynamic = 'force-dynamic';
 
 // Redirect old /programs to new /schools/programs
 import { redirect } from 'next/navigation';

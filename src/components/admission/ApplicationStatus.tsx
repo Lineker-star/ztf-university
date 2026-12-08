@@ -1,7 +1,6 @@
 'use client';
-import { useState } from 'react';
+import { useState, useId } from 'react';
 import { useLocale } from 'next-intl';
-import { createClientClient } from '@/lib/supabase/client';
 import { Search, Clock, Eye, CheckCircle, PauseCircle, XCircle, GraduationCap } from 'lucide-react';
 
 type ApplicationResult = {
@@ -83,104 +82,93 @@ const STATUS_CONFIG: Record<string, {
 export default function ApplicationStatus() {
   const locale = useLocale();
   const isFr = locale === 'fr';
+  const uid = useId();
   const [appNumber, setAppNumber] = useState('');
   const [email, setEmail] = useState('');
   const [result, setResult] = useState<ApplicationResult | null>(null);
-  const [notFound, setNotFound] = useState(false);
+  const [message, setMessage] = useState('');
   const [loading, setLoading] = useState(false);
 
-  const checkStatus = async () => {
+  const checkStatus = async (e: React.FormEvent) => {
+    e.preventDefault();
     if (!appNumber || !email) return;
     setLoading(true);
-    setNotFound(false);
+    setMessage('');
     setResult(null);
-
     try {
-      const supabase = createClientClient();
-      const { data } = await supabase
-        .from('applications')
-        .select('application_number, status, first_name, last_name, program_applied, school_applied, created_at, reviewed_at')
-        .eq('application_number', appNumber.trim().toUpperCase())
-        .eq('email', email.trim().toLowerCase())
-        .single();
-
-      if (data) setResult(data as ApplicationResult);
-      else setNotFound(true);
+      const res = await fetch('/api/applications/status', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ application_number: appNumber.trim(), email: email.trim() }),
+      });
+      const json = await res.json().catch(() => ({}));
+      if (!res.ok) setMessage(json.error || (isFr ? 'Service indisponible.' : 'Service unavailable.'));
+      else if (json.found) setResult(json.application as ApplicationResult);
+      else setMessage(isFr ? 'Aucune candidature trouvée avec ces informations.' : 'No application found with these details.');
     } catch {
-      setNotFound(true);
+      setMessage(isFr ? 'Erreur réseau. Réessayez.' : 'Network error. Please try again.');
     } finally {
       setLoading(false);
     }
   };
 
   const statusCfg = result ? (STATUS_CONFIG[result.status] || STATUS_CONFIG.pending) : null;
+  const inputCls = 'w-full border border-gray-300 rounded-xl px-4 py-3 text-sm bg-white focus:border-[#C9A84C] focus:ring-2 focus:ring-[#C9A84C]/30 outline-none';
 
   return (
-    <div className="bg-gray-50 rounded-2xl p-6 sm:p-8 border border-gray-100">
-      <h3 className="text-xl font-bold text-[#0A1628] font-heading mb-5">
+    <section id="status" aria-labelledby={`${uid}-title`} className="bg-gray-50 rounded-2xl p-6 sm:p-8 border border-gray-100 scroll-mt-24">
+      <h3 id={`${uid}-title`} className="text-xl font-bold text-[#0A1628] font-heading mb-5">
         {isFr ? 'Vérifier le Statut de ma Candidature' : 'Check Application Status'}
       </h3>
 
-      <div className="space-y-3 mb-4">
-        <input
-          value={appNumber}
-          onChange={e => setAppNumber(e.target.value.toUpperCase())}
-          placeholder={`${isFr ? 'Numéro de candidature' : 'Application number'} (ex: ZTF-2026-01001)`}
-          className="w-full border border-gray-200 rounded-xl px-4 py-3 text-sm focus:border-[#C9A84C] outline-none"
-        />
-        <input
-          value={email}
-          onChange={e => setEmail(e.target.value)}
-          placeholder={isFr ? 'Votre adresse email' : 'Your email address'}
-          type="email"
-          className="w-full border border-gray-200 rounded-xl px-4 py-3 text-sm focus:border-[#C9A84C] outline-none"
-        />
-      </div>
+      <form onSubmit={checkStatus} className="space-y-3">
+        <div>
+          <label htmlFor={`${uid}-num`} className="block text-sm font-semibold text-gray-700 mb-1">
+            {isFr ? 'Numéro de candidature' : 'Application number'}
+          </label>
+          <input id={`${uid}-num`} value={appNumber} onChange={e => setAppNumber(e.target.value.toUpperCase())}
+            placeholder="ZTF-2026-01001" autoComplete="off" className={inputCls} />
+        </div>
+        <div>
+          <label htmlFor={`${uid}-email`} className="block text-sm font-semibold text-gray-700 mb-1">
+            {isFr ? 'Adresse email utilisée' : 'Email used to apply'}
+          </label>
+          <input id={`${uid}-email`} value={email} onChange={e => setEmail(e.target.value)} type="email" autoComplete="email" className={inputCls} />
+        </div>
+        <button type="submit" disabled={loading || !appNumber || !email}
+          className="w-full flex items-center justify-center gap-2 bg-[#0A1628] text-white font-bold py-3 rounded-xl hover:bg-[#162845] transition disabled:opacity-50 text-sm">
+          <Search className="w-4 h-4" aria-hidden="true" />
+          {loading ? (isFr ? 'Vérification…' : 'Checking…') : (isFr ? 'Vérifier le Statut' : 'Check Status')}
+        </button>
+      </form>
 
-      <button
-        onClick={checkStatus}
-        disabled={loading || !appNumber || !email}
-        className="w-full flex items-center justify-center gap-2 bg-[#0A1628] text-white font-bold py-3 rounded-xl hover:bg-[#162845] transition disabled:opacity-50 text-sm"
-      >
-        <Search className="w-4 h-4" />
-        {loading ? (isFr ? 'Vérification...' : 'Checking...') : (isFr ? 'Vérifier le Statut' : 'Check Status')}
-      </button>
+      <div aria-live="polite">
+        {message && (
+          <p className="mt-4 text-sm text-red-700 text-center bg-red-50 rounded-xl py-3 px-3">{message}</p>
+        )}
 
-      {notFound && (
-        <p className="mt-4 text-sm text-red-600 text-center bg-red-50 rounded-xl py-3">
-          {isFr ? 'Aucune candidature trouvée avec ces informations.' : 'No application found with these details.'}
-        </p>
-      )}
-
-      {result && statusCfg && (
-        <div className={`mt-5 rounded-2xl border-2 ${statusCfg.bgColor} overflow-hidden`}>
-          <div className="p-5">
-            <div className="flex items-center gap-3 mb-3">
-              <statusCfg.icon className={`w-6 h-6 ${statusCfg.textColor}`} />
-              <div>
-                <span className={`font-bold text-base ${statusCfg.textColor}`}>
-                  {isFr ? statusCfg.label_fr : statusCfg.label_en}
-                </span>
+        {result && statusCfg && (
+          <div className={`mt-5 rounded-2xl border-2 ${statusCfg.bgColor} overflow-hidden`}>
+            <div className="p-5">
+              <div className="flex items-center gap-3 mb-3">
+                <statusCfg.icon className={`w-6 h-6 ${statusCfg.textColor}`} />
+                <span className={`font-bold text-base ${statusCfg.textColor}`}>{isFr ? statusCfg.label_fr : statusCfg.label_en}</span>
+              </div>
+              <p className={`text-sm mb-4 ${statusCfg.textColor}`}>{isFr ? statusCfg.message_fr : statusCfg.message_en}</p>
+              <div className="bg-white/70 rounded-xl p-4 space-y-1.5 text-sm text-gray-800">
+                <p><strong>{isFr ? 'Candidat(e)' : 'Applicant'}:</strong> {result.first_name} {result.last_name}</p>
+                <p><strong>{isFr ? 'Numéro' : 'Application #'}:</strong> {result.application_number}</p>
+                <p><strong>Programme:</strong> {result.program_applied}</p>
+                <p><strong>{isFr ? 'Institut / École' : 'Institute / School'}:</strong> {result.school_applied}</p>
+                <p><strong>{isFr ? 'Soumis le' : 'Submitted'}:</strong> {new Date(result.created_at).toLocaleDateString(locale)}</p>
+                {result.reviewed_at && (
+                  <p><strong>{isFr ? 'Examiné le' : 'Reviewed'}:</strong> {new Date(result.reviewed_at).toLocaleDateString(locale)}</p>
+                )}
               </div>
             </div>
-
-            <p className={`text-sm mb-4 ${statusCfg.textColor}`}>
-              {isFr ? statusCfg.message_fr : statusCfg.message_en}
-            </p>
-
-            <div className="bg-white/60 rounded-xl p-4 space-y-1.5 text-sm">
-              <p><strong>{isFr ? 'Candidat(e)' : 'Applicant'}:</strong> {result.first_name} {result.last_name}</p>
-              <p><strong>{isFr ? 'Numéro' : 'Application #'}:</strong> {result.application_number}</p>
-              <p><strong>Programme:</strong> {result.program_applied}</p>
-              <p><strong>{isFr ? 'École' : 'School'}:</strong> {result.school_applied}</p>
-              <p><strong>{isFr ? 'Soumis le' : 'Submitted'}:</strong> {new Date(result.created_at).toLocaleDateString(locale)}</p>
-              {result.reviewed_at && (
-                <p><strong>{isFr ? 'Examiné le' : 'Reviewed'}:</strong> {new Date(result.reviewed_at).toLocaleDateString(locale)}</p>
-              )}
-            </div>
           </div>
-        </div>
-      )}
-    </div>
+        )}
+      </div>
+    </section>
   );
 }

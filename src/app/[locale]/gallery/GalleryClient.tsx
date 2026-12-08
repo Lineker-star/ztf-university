@@ -4,57 +4,10 @@ import { useLocale } from 'next-intl';
 import { motion, AnimatePresence } from 'framer-motion';
 import Image from 'next/image';
 import { X, ChevronLeft, ChevronRight } from 'lucide-react';
+import { isOptimizable } from '@/lib/utils';
 
-const GALLERY_IMAGES = [
-  {
-    src: '/images/1.jpg',
-    category: 'graduation',
-    title_en: 'Graduation Awards Ceremony 2024',
-    title_fr: 'Cérémonie de Remise de Prix 2024',
-    desc_en: 'Award recipients at the annual ZTF University Institute graduation ceremony',
-    desc_fr: "Lauréats lors de la cérémonie annuelle de remise de prix de l'IU-ZTF",
-  },
-  {
-    src: '/images/2.jpg',
-    category: 'graduation',
-    title_en: 'Graduating Class — Hall Ceremony',
-    title_fr: 'Promotion — Cérémonie en Salle',
-    desc_en: 'Graduates in the official ZTF navy blue and gold gowns during the hall ceremony',
-    desc_fr: "Diplômés en toges bleu marine et or de l'IU-ZTF lors de la cérémonie officielle",
-  },
-  {
-    src: '/images/3.jpg',
-    category: 'graduation',
-    title_en: 'Outdoor Graduation Celebration',
-    title_fr: 'Célébration Extérieure de Remise de Diplômes',
-    desc_en: 'Students celebrate their graduation outdoors with blue and gold balloons',
-    desc_fr: "Les étudiants célèbrent leur remise de diplômes en extérieur avec des ballons bleu et or",
-  },
-  {
-    src: '/images/4.jpg',
-    category: 'students',
-    title_en: 'IU-ZTF at National Day Parade — Bertoua',
-    title_fr: "L'IU-ZTF au Défilé de la Fête Nationale — Bertoua",
-    desc_en: 'IU-ZTF students proudly representing their university at the Cameroonian National Day parade in Bertoua',
-    desc_fr: "Les étudiants de l'IU-ZTF représentant fièrement leur université au défilé de la fête nationale à Bertoua",
-  },
-  {
-    src: '/images/5.jpg',
-    category: 'students',
-    title_en: 'IU-ZTF Students with the Cameroonian Flag',
-    title_fr: 'Étudiants IU-ZTF avec le Drapeau du Cameroun',
-    desc_en: 'IU-ZTF students in their university blue polo shirts, proudly holding the Cameroonian flag',
-    desc_fr: "Étudiants de l'IU-ZTF en polos bleus universitaires, tenant fièrement le drapeau du Cameroun",
-  },
-  {
-    src: '/images/6.jpg',
-    category: 'students',
-    title_en: 'University Student March — Bertoua',
-    title_fr: 'Marche des Étudiants — Bertoua',
-    desc_en: 'ZTF University Institute students marching through the streets of Bertoua during a national celebration',
-    desc_fr: "Les étudiants de l'Institut Universitaire ZTF défilant dans les rues de Bertoua lors d'une célébration nationale",
-  },
-];
+import { DEFAULT_GALLERY, type GalleryItem } from '@/data/gallery';
+
 
 const CATEGORIES = ['all', 'graduation', 'students', 'events', 'campus', 'faculty'] as const;
 type Category = typeof CATEGORIES[number];
@@ -68,7 +21,8 @@ const CAT_LABELS: Record<Category, { en: string; fr: string }> = {
   faculty: { en: 'Faculty', fr: 'Enseignants' },
 };
 
-export default function GalleryClient() {
+export default function GalleryClient({ images = DEFAULT_GALLERY }: { images?: GalleryItem[] }) {
+  const GALLERY_IMAGES = images;
   const locale = useLocale();
   const isFr = locale === 'fr';
   const [filter, setFilter] = useState<Category>('all');
@@ -128,7 +82,7 @@ export default function GalleryClient() {
         <AnimatePresence>
           {filtered.map((img, i) => (
             <motion.div
-              key={img.src}
+              key={img.src + i}
               layout
               initial={{ opacity: 0, scale: 0.9 }}
               animate={{ opacity: 1, scale: 1 }}
@@ -140,6 +94,7 @@ export default function GalleryClient() {
               <div className="relative aspect-[4/3]">
                 <Image
                   src={img.src}
+                  unoptimized={!isOptimizable(img.src)}
                   alt={isFr ? img.title_fr : img.title_en}
                   fill
                   className="object-cover transition-transform duration-500 group-hover:scale-105"
@@ -222,6 +177,7 @@ export default function GalleryClient() {
               <div className="relative w-full" style={{ maxHeight: '70vh' }}>
                 <Image
                   src={currentImg.src}
+                  unoptimized={!isOptimizable(currentImg.src)}
                   alt={isFr ? currentImg.title_fr : currentImg.title_en}
                   width={1200}
                   height={800}

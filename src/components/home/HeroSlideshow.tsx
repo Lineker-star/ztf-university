@@ -1,101 +1,56 @@
 'use client';
 import { useState, useEffect } from 'react';
 import Image from 'next/image';
-import { motion, AnimatePresence } from 'framer-motion';
+import { isOptimizable } from '@/lib/utils';
 
-const SLIDES = [
-  {
-    src: '/images/campus1.png',
-    alt: 'ZTF University Institute Campus — Administration Block',
-    position: 'center',
-  },
-  {
-    src: '/images/campus2.png',
-    alt: 'ZTF University Institute Campus — Students Studying',
-    position: 'center',
-  },
-  {
-    src: '/images/students-group.jpeg',
-    alt: 'ZTF University Institute — Opening Ceremony Students',
-    position: 'top',
-  },
-  {
-    src: '/images/1.jpg',
-    alt: 'ZTF University Institute — Graduation Ceremony',
-    position: 'top',
-  },
+export interface Slide { src: string; position?: string }
+
+export const DEFAULT_SLIDES: Slide[] = [
+  { src: '/images/campus1.png', position: 'center' },
+  { src: '/images/campus2.png', position: 'center' },
+  { src: '/images/students-group.jpeg', position: 'top' },
+  { src: '/images/1.jpg', position: 'top' },
 ];
 
-export default function HeroSlideshow({
-  children,
-  overlayOpacity = 0.75,
-}: {
-  children: React.ReactNode;
-  overlayOpacity?: number;
+/** Full-height cross-fading hero background. Slides are managed in Admin → Hero sections ("home"). */
+export default function HeroSlideshow({ children, slides = DEFAULT_SLIDES, overlayOpacity = 0.72, intervalMs = 8000, label = 'Slide' }: {
+  children: React.ReactNode; slides?: Slide[]; overlayOpacity?: number; intervalMs?: number; label?: string;
 }) {
-  const [currentIndex, setCurrentIndex] = useState(0);
+  const list = slides.length ? slides : DEFAULT_SLIDES;
+  const [index, setIndex] = useState(0);
+  const [paused, setPaused] = useState(false);
 
   useEffect(() => {
-    const interval = setInterval(() => {
-      setCurrentIndex(prev => (prev + 1) % SLIDES.length);
-    }, 15000);
-    return () => clearInterval(interval);
-  }, []);
+    if (list.length < 2 || paused) return;
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    const timer = setInterval(() => setIndex(i => (i + 1) % list.length), Math.max(3000, intervalMs));
+    return () => clearInterval(timer);
+  }, [list.length, intervalMs, paused]);
 
   return (
-    <section className="relative min-h-screen flex items-center justify-center overflow-hidden">
-      {/* Background Images */}
-      <div className="absolute inset-0">
-        <AnimatePresence mode="wait">
-          <motion.div
-            key={currentIndex}
-            className="absolute inset-0"
-            initial={{ opacity: 0, scale: 1.05 }}
-            animate={{ opacity: 1, scale: 1 }}
-            exit={{ opacity: 0 }}
-            transition={{ duration: 0.08, ease: 'easeInOut' }}
-          >
-            <Image
-              src={SLIDES[currentIndex].src}
-              alt={SLIDES[currentIndex].alt}
-              fill
-              className={`object-cover object-${SLIDES[currentIndex].position} hero-slide-active`}
-              priority
-              sizes="100vw"
-            />
-          </motion.div>
-        </AnimatePresence>
-
-        {/* Dark overlay */}
-        <div
-          className="absolute inset-0 z-10"
-          style={{ backgroundColor: `rgba(10,22,40,${overlayOpacity})` }}
-        />
-
-        {/* Gradient overlay for text readability */}
+    <section className="relative min-h-[100svh] flex items-center justify-center overflow-hidden bg-[#0A1628]"
+      onMouseEnter={() => setPaused(true)} onMouseLeave={() => setPaused(false)}>
+      <div className="absolute inset-0" aria-hidden="true">
+        {list.map((s, i) => (
+          <div key={s.src + i} className={`absolute inset-0 transition-opacity duration-1000 ${i === index ? 'opacity-100' : 'opacity-0'}`}>
+            <Image src={s.src} alt="" fill sizes="100vw" priority={i === 0}
+              className={`object-cover ${i === index ? 'hero-slide-active' : ''}`} style={{ objectPosition: s.position || 'center' }}
+              unoptimized={!isOptimizable(s.src)} />
+          </div>
+        ))}
+        <div className="absolute inset-0 z-10" style={{ backgroundColor: `rgba(10,22,40,${overlayOpacity})` }} />
         <div className="absolute inset-0 z-10 bg-gradient-to-t from-[#0A1628]/80 via-transparent to-[#0A1628]/20" />
       </div>
 
-      {/* Slide indicators */}
-      <div className="absolute bottom-8 left-1/2 -translate-x-1/2 z-30 flex gap-2">
-        {SLIDES.map((_, index) => (
-          <button
-            key={index}
-            onClick={() => setCurrentIndex(index)}
-            className={`transition-all duration-300 rounded-full ${
-              index === currentIndex
-                ? 'w-8 h-2 bg-[#C9A84C]'
-                : 'w-2 h-2 bg-white/50 hover:bg-white/80'
-            }`}
-            aria-label={`Slide ${index + 1}`}
-          />
-        ))}
-      </div>
-
-      {/* Content */}
-      <div className="relative z-20 w-full">
-        {children}
-      </div>
+      {list.length > 1 && (
+        <div className="absolute bottom-6 left-1/2 -translate-x-1/2 z-30 flex gap-2">
+          {list.map((_, i) => (
+            <button key={i} type="button" onClick={() => setIndex(i)} aria-label={`${label} ${i + 1}`} aria-current={i === index}
+              className={`transition-all duration-300 rounded-full ${i === index ? 'w-8 h-2 bg-[#C9A84C]' : 'w-2 h-2 bg-white/50 hover:bg-white/80'}`} />
+          ))}
+        </div>
+      )}
+      <div className="relative z-20 w-full">{children}</div>
     </section>
   );
 }

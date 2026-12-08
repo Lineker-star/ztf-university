@@ -37,9 +37,11 @@ function fmt(date: string | null) {
 }
 
 function generatePassword() {
-  const part1 = Math.random().toString(36).slice(2, 8);
-  const part2 = Math.random().toString(36).slice(2, 8).toUpperCase();
-  return part1 + part2 + '!1';
+  // Cryptographically secure temporary password (16 chars, mixed classes).
+  const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnpqrstuvwxyz23456789';
+  const bytes = new Uint32Array(14);
+  crypto.getRandomValues(bytes);
+  return Array.from(bytes, b => chars[b % chars.length]).join('') + '!7';
 }
 
 function AccessDenied() {
@@ -95,14 +97,14 @@ export default function AdminUsersPage() {
   const load = useCallback(async () => {
     setLoading(true);
     try {
-      const { data: { user } } = await supabase.auth.getUser();
-      if (!user) { setAccessDenied(true); setLoading(false); return; }
+      const who = await fetch('/api/admin/session', { cache: 'no-store' }).then(r => r.ok ? r.json() : null).catch(() => null);
+      if (!who?.admin) { setAccessDenied(true); setLoading(false); return; }
 
       const { data: adminData } = await supabase
         .from('admin_users')
         .select('*')
-        .eq('user_id', user.id)
-        .single();
+        .ilike('email', who.admin.email)
+        .maybeSingle();
 
       if (!adminData || adminData.role !== 'super_admin') {
         setAccessDenied(true);
@@ -114,7 +116,7 @@ export default function AdminUsersPage() {
       const { data: subs } = await supabase
         .from('admin_users')
         .select('*')
-        .eq('role', 'sub_admin')
+        .neq('role', 'super_admin')
         .order('created_at', { ascending: false });
 
       setSubAdmins(subs || []);
@@ -147,15 +149,14 @@ export default function AdminUsersPage() {
     setCreateStatus('saving');
     setCreateError('');
     try {
-      const { error } = await supabase.from('admin_users').insert({
-        full_name: form.full_name.trim(),
-        email: form.email.trim(),
-        role: 'sub_admin',
-        permissions: form.permissions,
-        is_active: true,
-        user_id: null,
+      const res = await fetch('/api/admin/users', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ full_name: form.full_name.trim(), email: form.email.trim(), permissions: form.permissions, password: tempPassword }),
       });
-      if (error) throw error;
+      const j = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(j.error || 'Failed to create sub-admin.');
+      if (j.note) setCreateError(j.note);
       setCreateStatus('success');
       await load();
     } catch (err: unknown) {

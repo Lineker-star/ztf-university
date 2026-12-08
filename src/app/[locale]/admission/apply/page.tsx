@@ -1,8 +1,10 @@
-export const dynamic = 'force-dynamic';
+export const revalidate = 60;
 
 import { getTranslations } from 'next-intl/server';
 import Image from 'next/image';
 import ApplicationForm from '@/components/admission/ApplicationForm';
+import { getAcademicStructure, getSettings, getPhones, formatFee } from '@/lib/cms';
+import { buildCatalog } from '@/lib/cms/academic';
 
 const ADMISSION_REQUIREMENTS = [
   { en: "An academic registration form (obtained from the school)", fr: "Une fiche d'inscription académique (à retirer à la scolarité)" },
@@ -24,7 +26,12 @@ const FOREIGN_DIPLOMA_DOCS = [
 export default async function ApplyPage({ params }: { params: Promise<{ locale: string }> }) {
   const resolvedParams = await params;
   const locale = resolvedParams?.locale ?? 'en';
-  const t = await getTranslations({ locale, namespace: 'admission' });
+  await getTranslations({ locale, namespace: 'admission' });
+  const [academic, settings] = await Promise.all([getAcademicStructure(), getSettings()]);
+  const year = (settings.academic_year || '2026-2027').replace('-', '–');
+  const phones = getPhones(settings);
+  const fee = formatFee(Number(settings.preregistration_fee || 35000), locale);
+  const admissionsOpen = settings.admissions_open !== 'false';
 
   return (
     <>
@@ -48,7 +55,7 @@ export default async function ApplyPage({ params }: { params: Promise<{ locale: 
           {/* Badge */}
           <div className="inline-flex items-center gap-2 bg-[#C9A84C]/20 border border-[#C9A84C]/50 text-[#E8C97A] px-4 py-1.5 rounded-full text-xs sm:text-sm font-semibold tracking-widest uppercase mb-5">
             <span className="w-2 h-2 rounded-full bg-[#C9A84C] animate-pulse" />
-            {locale === 'fr' ? '2026–2027 Candidatures Ouvertes' : '2026–2027 Applications Open'}
+            {admissionsOpen ? (locale === 'fr' ? `Candidatures ${year} Ouvertes` : `${year} Applications Open`) : (locale === 'fr' ? 'Candidatures fermées' : 'Applications closed')}
           </div>
 
           {/* Title */}
@@ -63,8 +70,8 @@ export default async function ApplyPage({ params }: { params: Promise<{ locale: 
           {/* Subtitle */}
           <p className="text-white/70 text-base sm:text-lg max-w-xl mx-auto leading-relaxed mb-8">
             {locale === 'fr'
-              ? "Remplissez le formulaire ci-dessous pour postuler à l'Institut Universitaire ZTF pour l'année académique 2026–2027."
-              : 'Fill out the form below to apply to ZTF University Institute for the 2026–2027 academic year.'}
+              ? `Remplissez le formulaire ci-dessous pour postuler à l'Institut Universitaire ZTF pour l'année académique ${year}.`
+              : `Fill out the form below to apply to ZTF University Institute for the ${year} academic year.`}
           </p>
 
           {/* Info pills */}
@@ -73,7 +80,7 @@ export default async function ApplyPage({ params }: { params: Promise<{ locale: 
               📍 {locale === 'fr' ? 'Koumé, Bertoua — Cameroun' : 'Koumé, Bertoua — Cameroon'}
             </span>
             <span className="flex items-center gap-1.5 bg-white/10 border border-white/20 text-white/80 px-3 py-1.5 rounded-full">
-              📞 691 459 611
+              📞 {phones[0] || ''}
             </span>
             <span className="flex items-center gap-1.5 bg-white/10 border border-white/20 text-white/80 px-3 py-1.5 rounded-full">
               🌐 ztfuniversity.com
@@ -146,7 +153,7 @@ export default async function ApplyPage({ params }: { params: Promise<{ locale: 
               </p>
             </div>
             <div className="text-yellow-900 text-3xl sm:text-4xl font-extrabold whitespace-nowrap">
-              35 000 FCFA
+              {fee} FCFA
             </div>
           </div>
 
@@ -182,15 +189,15 @@ export default async function ApplyPage({ params }: { params: Promise<{ locale: 
             📍 {locale === 'fr'
               ? 'Koumé - Bertoua, En Face la Hope Clinic'
               : 'Koumé - Bertoua, Opposite Hope Clinic'}
-            {' · '}📞 691 459 611 | 690 355 329 | 657 546 543
+            {' · '}📞 {phones.join(' | ')}
           </div>
 
         </div>
       </section>
 
-      <section className="py-12 bg-gray-50">
+      <section id="apply-form" className="py-12 bg-gray-50 scroll-mt-24">
         <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8">
-          <ApplicationForm />
+          <ApplicationForm catalog={buildCatalog(academic)} academicYear={settings.academic_year || '2026-2027'} admissionsOpen={admissionsOpen} contactPhone={phones[0]} />
         </div>
       </section>
     </>

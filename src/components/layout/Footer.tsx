@@ -1,126 +1,129 @@
 import Link from 'next/link';
+import Image from 'next/image';
 import { useTranslations, useLocale } from 'next-intl';
-import { GraduationCap, MapPin, Phone, Mail, Clock } from 'lucide-react';
+import { MapPin, Phone, Mail, Clock } from 'lucide-react';
+import SocialIcon from '@/components/shared/SocialIcon';
+import AdBanner from '@/components/publicity/AdBanner';
+import type { Ad, SocialLink } from '@/lib/cms/types';
+import type { Brand, NavInstitute } from './Navbar';
+import { isOptimizable } from '@/lib/utils';
 
-export default function Footer() {
+export interface FooterContact { phones: string[]; emails: string[]; address: string; hours: string; whatsapp: string }
+
+export default function Footer({ brand, contact, social, institutes, footerAds, copyright }: {
+  brand: Brand; contact: FooterContact; social: SocialLink[]; institutes: NavInstitute[]; footerAds: Ad[]; copyright?: string;
+}) {
   const t = useTranslations('footer');
   const nav = useTranslations('nav');
-  const contact = useTranslations('contact');
   const locale = useLocale();
+  const fr = locale === 'fr';
+  const base = `/${locale}`;
+  const year = new Date().getFullYear();
+  const rights = copyright?.trim()
+    ? copyright.replace(/\{year\}/g, String(year))
+    : `© ${year} ${brand.name}. ${fr ? 'Tous droits réservés.' : 'All rights reserved.'}`;
 
   return (
-    <footer className="bg-[#0A1628] text-white">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-16">
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-10">
-          {/* Brand */}
+    <footer className="bg-[#0A1628] text-white" aria-labelledby="footer-heading">
+      <h2 id="footer-heading" className="sr-only">{fr ? 'Pied de page' : 'Footer'}</h2>
+      {footerAds.length > 0 && <AdBanner ads={footerAds} locale={locale} className="border-b border-white/10" />}
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-14 sm:py-16">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-10">
           <div>
             <div className="flex items-center gap-3 mb-4">
-              <div className="w-10 h-10 bg-[#C9A84C] rounded-lg flex items-center justify-center">
-                <GraduationCap className="w-6 h-6 text-[#0A1628]" />
-              </div>
+              <Image src={brand.logo} alt="" width={48} height={48} className="object-contain w-12 h-12" unoptimized={!isOptimizable(brand.logo)} />
               <div>
-                <div className="font-bold text-lg font-heading">ZTF University</div>
-                <div className="text-[#C9A84C] text-xs">Institut Universitaire ZTF</div>
+                <div className="font-bold text-lg font-heading leading-tight">{brand.name}</div>
+                <div className="text-[#C9A84C] text-xs">{brand.tagline || t('tagline')}</div>
               </div>
             </div>
-            <p className="text-gray-400 text-sm leading-relaxed">{t('description')}</p>
-            <div className="mt-4 flex gap-3">
-              {['facebook', 'twitter', 'instagram', 'youtube', 'linkedin'].map(s => (
-                <a key={s} href="#" className="w-8 h-8 bg-white/10 rounded-lg flex items-center justify-center hover:bg-[#C9A84C] hover:text-[#0A1628] transition text-xs font-bold">
-                  {s[0].toUpperCase()}
-                </a>
-              ))}
-            </div>
+            <p className="text-gray-400 text-sm leading-relaxed">{brand.description || t('description')}</p>
+            {social.length > 0 && (
+              <div className="mt-5">
+                <p className="text-xs uppercase tracking-wider text-gray-500 mb-2">{t('follow_us')}</p>
+                <ul className="flex flex-wrap gap-2">
+                  {social.map(s => (
+                    <li key={s.id}>
+                      <a href={s.url} target="_blank" rel="noopener noreferrer" aria-label={s.label || s.platform} title={s.label || s.platform}
+                        className="w-10 h-10 bg-white/10 rounded-lg flex items-center justify-center hover:bg-[#C9A84C] hover:text-[#0A1628] transition">
+                        <SocialIcon platform={s.platform} />
+                      </a>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )}
           </div>
 
-          {/* Quick Links */}
-          <div>
-            <h4 className="font-bold text-[#C9A84C] mb-4 font-heading">{t('quick_links')}</h4>
+          <nav aria-labelledby="footer-links">
+            <h3 id="footer-links" className="font-bold text-[#C9A84C] mb-4 font-heading">{t('quick_links')}</h3>
             <ul className="space-y-2">
               {[
-                { href: `/${locale}/about`, label: nav('about') },
-                { href: `/${locale}/schools`, label: nav('schools') },
-                { href: `/${locale}/schools/programs`, label: nav('programs') },
-                { href: `/${locale}/faculty`, label: nav('faculty') },
-                { href: `/${locale}/research`, label: nav('research') },
-                { href: `/${locale}/admission`, label: nav('admission') },
-                { href: `/${locale}/blog`, label: nav('blog') },
-                { href: `/${locale}/contact`, label: nav('contact') },
+                { href: `${base}/about`, label: nav('about') },
+                { href: `${base}/schools`, label: nav('schools') },
+                { href: `${base}/schools/programs`, label: nav('programs') },
+                { href: `${base}/faculty`, label: nav('faculty') },
+                { href: `${base}/research`, label: nav('research') },
+                { href: `${base}/admission`, label: nav('admission') },
+                { href: `${base}/gallery`, label: nav('gallery') },
+                { href: `${base}/blog`, label: nav('blog') },
+                { href: `${base}/contact`, label: nav('contact') },
               ].map(link => (
                 <li key={link.href}>
-                  <Link href={link.href} className="text-gray-400 hover:text-[#C9A84C] transition text-sm">
-                    → {link.label}
+                  <Link href={link.href} className="text-gray-400 hover:text-[#C9A84C] transition text-sm">{link.label}</Link>
+                </li>
+              ))}
+            </ul>
+          </nav>
+
+          <nav aria-labelledby="footer-institutes">
+            <h3 id="footer-institutes" className="font-bold text-[#C9A84C] mb-4 font-heading">{fr ? 'Nos instituts' : 'Our Institutes'}</h3>
+            <ul className="space-y-2.5 text-sm text-gray-400">
+              {institutes.map(i => (
+                <li key={i.key}>
+                  <Link href={`${base}/schools#${i.key}`} className="hover:text-[#C9A84C] transition">
+                    <span className="font-semibold text-gray-300">{i.code}</span>
+                    <span className="block text-xs text-gray-500">{i.name}</span>
                   </Link>
                 </li>
               ))}
             </ul>
-          </div>
+          </nav>
 
-          {/* Schools */}
           <div>
-            <h4 className="font-bold text-[#C9A84C] mb-4 font-heading">Our Schools</h4>
-            <ul className="space-y-2 text-sm text-gray-400">
-              {[
-                'Agricultural Sciences',
-                'Communication',
-                'Engineering & Technology',
-                'Health Sciences',
-                'Economics & Business',
-                'Law & Political Sciences',
-                'Humanities & Social Sciences',
-              ].map(s => (
-                <li key={s}><Link href={`/${locale}/schools`} className="hover:text-[#C9A84C] transition">→ {s}</Link></li>
-              ))}
-            </ul>
-          </div>
-
-          {/* Contact */}
-          <div>
-            <h4 className="font-bold text-[#C9A84C] mb-4 font-heading">{t('contact_info')}</h4>
-            <ul className="space-y-3">
-              <li className="flex gap-3 text-sm text-gray-400">
-                <MapPin className="w-4 h-4 text-[#C9A84C] flex-shrink-0 mt-0.5" />
-                <span>{contact('address')}</span>
-              </li>
-              <li className="flex gap-3 text-sm text-gray-400">
-                <Phone className="w-4 h-4 text-[#C9A84C] flex-shrink-0 mt-0.5" />
-                <div>
-                  <div>(+237) 679 42 47 10</div>
-                  <div>691 45 96 11</div>
-                  <div>690 35 53 29</div>
-                </div>
-              </li>
-              <li className="flex gap-3 text-sm text-gray-400">
-                <Mail className="w-4 h-4 text-[#C9A84C] flex-shrink-0 mt-0.5" />
-                <div>
-                  <div>info@ztfuniversity.com</div>
-                  <div>ztfuniversityinstitute@gmail.com</div>
-                </div>
-              </li>
-              <li className="flex gap-3 text-sm text-gray-400">
-                <Clock className="w-4 h-4 text-[#C9A84C] flex-shrink-0 mt-0.5" />
-                <span>{contact('hours')}</span>
-              </li>
+            <h3 className="font-bold text-[#C9A84C] mb-4 font-heading">{t('contact_info')}</h3>
+            <ul className="space-y-3 text-sm text-gray-400">
+              {contact.address && (
+                <li className="flex gap-3"><MapPin className="w-4 h-4 text-[#C9A84C] flex-shrink-0 mt-0.5" aria-hidden="true" /><span>{contact.address}</span></li>
+              )}
+              {contact.phones.length > 0 && (
+                <li className="flex gap-3">
+                  <Phone className="w-4 h-4 text-[#C9A84C] flex-shrink-0 mt-0.5" aria-hidden="true" />
+                  <div className="space-y-0.5">
+                    {contact.phones.map(p => <a key={p} href={`tel:${p.replace(/[^\d+]/g, '')}`} className="block hover:text-[#C9A84C]">{p}</a>)}
+                  </div>
+                </li>
+              )}
+              {contact.emails.length > 0 && (
+                <li className="flex gap-3">
+                  <Mail className="w-4 h-4 text-[#C9A84C] flex-shrink-0 mt-0.5" aria-hidden="true" />
+                  <div className="space-y-0.5 min-w-0">
+                    {contact.emails.map(e => <a key={e} href={`mailto:${e}`} className="block hover:text-[#C9A84C] break-all">{e}</a>)}
+                  </div>
+                </li>
+              )}
+              {contact.hours && (
+                <li className="flex gap-3"><Clock className="w-4 h-4 text-[#C9A84C] flex-shrink-0 mt-0.5" aria-hidden="true" /><span>{contact.hours}</span></li>
+              )}
             </ul>
           </div>
         </div>
 
-        {/* Announcement Banner */}
-        <div className="mt-12 p-4 bg-[#C9A84C]/10 border border-[#C9A84C]/30 rounded-xl text-center">
-          <p className="text-[#C9A84C] font-semibold">
-            🎓 Admissions for 2025–2026 Academic Year are NOW OPEN
-          </p>
-          <Link href={`/${locale}/admission/apply`} className="text-sm text-white hover:text-[#C9A84C] transition">
-            Apply Today →
-          </Link>
-        </div>
-
-        {/* Bottom Bar */}
-        <div className="mt-8 pt-8 border-t border-white/10 flex flex-col md:flex-row items-center justify-between gap-4">
-          <p className="text-gray-500 text-sm">{t('rights')}</p>
+        <div className="mt-12 pt-8 border-t border-white/10 flex flex-col md:flex-row items-center justify-between gap-4 text-center md:text-left">
+          <p className="text-gray-500 text-sm">{rights}</p>
           <div className="flex gap-6">
-            <Link href={`/${locale}/privacy`} className="text-gray-500 hover:text-[#C9A84C] transition text-sm">{t('privacy')}</Link>
-            <Link href={`/${locale}/terms`} className="text-gray-500 hover:text-[#C9A84C] transition text-sm">{t('terms')}</Link>
+            <Link href={`${base}/privacy`} className="text-gray-500 hover:text-[#C9A84C] transition text-sm">{t('privacy')}</Link>
+            <Link href={`${base}/terms`} className="text-gray-500 hover:text-[#C9A84C] transition text-sm">{t('terms')}</Link>
           </div>
         </div>
       </div>

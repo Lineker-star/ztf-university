@@ -1,10 +1,13 @@
-﻿import type { Metadata } from 'next';
+import type { Metadata } from 'next';
 import '@/app/globals.css';
 import AdminLayoutClient from './AdminLayoutClient';
+
+export const dynamic = 'force-dynamic';
 
 export const metadata: Metadata = {
   title: 'IU-ZTF Management Portal',
   description: 'Authorized Personnel Only',
+  robots: { index: false, follow: false },
   icons: {
     icon: '/images/logo.png',
     shortcut: '/images/logo.png',

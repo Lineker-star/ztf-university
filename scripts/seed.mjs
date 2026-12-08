@@ -1,7 +1,12 @@
 import { createClient } from '@supabase/supabase-js';
 
-const url = 'https://ecgmfwfmlvrdqnyvfcjl.supabase.co';
-const serviceKey = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImVjZ21md2ZtbHZyZHFueXZmY2psIiwicm9sZSI6InNlcnZpY2Vfcm9sZSIsImlhdCI6MTc4MDM5MzA3MywiZXhwIjoyMDk1OTY5MDczfQ.bDq-Av0tZwhGibPit9AJjJHWRrMRgSBBY5MyV0ae920';
+// Credentials come from the environment — never commit keys.
+const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
+const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
+if (!url || !serviceKey) {
+  console.error('Set NEXT_PUBLIC_SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY (e.g. node --env-file=.env.local scripts/seed.mjs)');
+  process.exit(1);
+}
 const supabase = createClient(url, serviceKey);
 
 async function seed() {

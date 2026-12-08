@@ -60,7 +60,7 @@ const TABS: { key: TabKey; label: string; icon: React.ReactNode }[] = [
 ];
 
 const ALL_KEYS = [
-  'site_name_en', 'site_name_fr', 'site_tagline_en', 'site_tagline_fr',
+  'site_name_en', 'site_name_fr', 'site_short_en', 'site_short_fr', 'site_tagline_en', 'site_tagline_fr',
   'site_description_en', 'site_description_fr', 'logo_url', 'favicon_url', 'copyright_text',
   'phone_numbers', 'email_main', 'email_secondary', 'address_en', 'address_fr',
   'office_hours_en', 'office_hours_fr', 'whatsapp_number', 'maps_embed_url',
@@ -85,6 +85,8 @@ export default function AdminSettingsPage() {
   const [siteNameFr, setSiteNameFr] = useState('');
   const [siteTaglineEn, setSiteTaglineEn] = useState('');
   const [siteTaglineFr, setSiteTaglineFr] = useState('');
+  const [siteShortEn, setSiteShortEn] = useState('');
+  const [siteShortFr, setSiteShortFr] = useState('');
   const [siteDescEn, setSiteDescEn] = useState('');
   const [siteDescFr, setSiteDescFr] = useState('');
   const [logoUrl, setLogoUrl] = useState('');
@@ -137,6 +139,8 @@ export default function AdminSettingsPage() {
       if (m.site_name_fr) setSiteNameFr(m.site_name_fr);
       if (m.site_tagline_en) setSiteTaglineEn(m.site_tagline_en);
       if (m.site_tagline_fr) setSiteTaglineFr(m.site_tagline_fr);
+      if (m.site_short_en) setSiteShortEn(m.site_short_en);
+      if (m.site_short_fr) setSiteShortFr(m.site_short_fr);
       if (m.site_description_en) setSiteDescEn(m.site_description_en);
       if (m.site_description_fr) setSiteDescFr(m.site_description_fr);
       if (m.logo_url) setLogoUrl(m.logo_url);
@@ -204,6 +208,8 @@ export default function AdminSettingsPage() {
     { key: 'site_name_fr', value: siteNameFr },
     { key: 'site_tagline_en', value: siteTaglineEn },
     { key: 'site_tagline_fr', value: siteTaglineFr },
+    { key: 'site_short_en', value: siteShortEn },
+    { key: 'site_short_fr', value: siteShortFr },
     { key: 'site_description_en', value: siteDescEn },
     { key: 'site_description_fr', value: siteDescFr },
     { key: 'logo_url', value: logoUrl },
@@ -309,6 +315,15 @@ export default function AdminSettingsPage() {
             <Field label="Tagline (Français)">
               <input value={siteTaglineFr} onChange={e => setSiteTaglineFr(e.target.value)}
                 placeholder="Former les esprits, façonner l'avenir" className={inputCls} />
+            </Field>
+          </div>
+
+          <div className="grid sm:grid-cols-2 gap-4">
+            <Field label="Short name / location line (English)">
+              <input value={siteShortEn} onChange={e => setSiteShortEn(e.target.value)} placeholder="ZTF-UI · Bertoua, Cameroon" className={inputCls} />
+            </Field>
+            <Field label="Nom court (Français)">
+              <input value={siteShortFr} onChange={e => setSiteShortFr(e.target.value)} placeholder="IU-ZTF · Bertoua, Cameroun" className={inputCls} />
             </Field>
           </div>
 
@@ -424,6 +439,9 @@ export default function AdminSettingsPage() {
       {activeTab === 'social' && (
         <div className="bg-white rounded-2xl border border-gray-100 shadow-sm p-6 space-y-5">
           <h2 className="text-lg font-bold text-[#0A1628] font-heading mb-4">Social Media Links</h2>
+          <div className="bg-blue-50 border border-blue-100 text-blue-900 rounded-xl p-4 text-sm">
+            Social networks are now managed in <a href="/iuztf-management/social" className="font-bold underline">Promotion → Social Media</a>, where you can choose exactly where each one appears (header, footer, floating button, contact page). The fields below are only used as a fallback before that page has any links.
+          </div>
 
           <div className="space-y-4">
             {[

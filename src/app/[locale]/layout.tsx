@@ -1,27 +1,60 @@
-import type { Metadata } from 'next';
+import type { Metadata, Viewport } from 'next';
 import { NextIntlClientProvider } from 'next-intl';
-import { getMessages } from 'next-intl/server';
+import { getMessages, setRequestLocale } from 'next-intl/server';
 import { notFound } from 'next/navigation';
 import Navbar from '@/components/layout/Navbar';
 import Footer from '@/components/layout/Footer';
 import FloatingActions from '@/components/shared/FloatingActions';
+import AnnouncementBar from '@/components/publicity/AnnouncementBar';
+import PopupAd from '@/components/publicity/PopupAd';
 import '../globals.css';
 import { locales } from '@/lib/i18n/request';
+import { adsFor, getAcademicStructure, getAds, getPhones, getSettings, getSocialLinks, t, whatsappHref } from '@/lib/cms';
 
-export const metadata: Metadata = {
-  title: 'ZTF University Institute | Bertoua, Cameroon',
-  description: 'ZTF University Institute — Empowering World Innovators and Leaders for Global Impact. A Christian university in Bertoua, Cameroon.',
-  icons: {
-    icon: [
-      { url: '/favicon.png', type: 'image/png', sizes: '32x32' },
-      { url: '/images/logo.png', type: 'image/png', sizes: '192x192' },
-    ],
-    apple: [
-      { url: '/apple-touch-icon.png', sizes: '180x180' },
-    ],
-    shortcut: '/favicon.png',
-  },
+export const revalidate = 60;
+
+const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL || 'https://ztf-university.vercel.app';
+
+export const viewport: Viewport = {
+  themeColor: '#0A1628',
+  width: 'device-width',
+  initialScale: 1,
 };
+
+export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }): Promise<Metadata> {
+  const { locale } = await params;
+  const s = await getSettings();
+  const title = t(s, 'meta_title', locale);
+  const description = t(s, 'meta_description', locale);
+  return {
+    metadataBase: new URL(SITE_URL),
+    title: { default: title, template: `%s` },
+    description,
+    applicationName: t(s, 'site_name', locale),
+    alternates: {
+      canonical: `/${locale}`,
+      languages: Object.fromEntries(locales.map(l => [l, `/${l}`])),
+    },
+    openGraph: {
+      type: 'website',
+      siteName: t(s, 'site_name', locale),
+      title,
+      description,
+      locale,
+      images: s.og_image_url ? [{ url: s.og_image_url }] : undefined,
+    },
+    twitter: { card: 'summary_large_image', title, description },
+    icons: {
+      icon: [
+        { url: s.favicon_url || '/favicon.png', type: 'image/png', sizes: '32x32' },
+        { url: '/images/logo.png', type: 'image/png', sizes: '192x192' },
+      ],
+      apple: [{ url: '/apple-touch-icon.png', sizes: '180x180' }],
+      shortcut: s.favicon_url || '/favicon.png',
+    },
+    manifest: '/site.webmanifest',
+  };
+}
 
 export function generateStaticParams() {
   return locales.map(locale => ({ locale }));
@@ -35,31 +68,86 @@ export default async function LocaleLayout({
   params: Promise<{ locale: string }>;
 }) {
   const { locale } = await params;
+  if (!locales.includes(locale as 'en')) notFound();
+  setRequestLocale(locale);
 
-  if (!locales.includes(locale as 'en')) {
-    notFound();
-  }
-
-  const messages = await getMessages();
+  const [messages, settings, social, ads, academic] = await Promise.all([
+    getMessages(), getSettings(), getSocialLinks(), getAds(), getAcademicStructure(),
+  ]);
   const isRTL = locale === 'ar';
+  const fr = locale === 'fr';
+
+  const institutes = academic.institutes.map(i => ({
+    key: i.code_en.toLowerCase(), code: fr ? i.code_fr : i.code_en, name: fr ? i.name_fr : i.name_en, kind: i.kind,
+  }));
+  const brand = {
+    name: t(settings, 'site_name', locale),
+    short: t(settings, 'site_short', locale),
+    tagline: t(settings, 'site_tagline', locale),
+    description: t(settings, 'site_description', locale),
+    logo: settings.logo_url || '/images/logo.png',
+  };
+  const contact = {
+    phones: getPhones(settings),
+    emails: [settings.email_main, settings.email_secondary].filter(Boolean),
+    address: t(settings, 'address', locale),
+    hours: t(settings, 'office_hours', locale),
+    whatsapp: whatsappHref(settings),
+  };
+
+  const jsonLd = {
+    '@context': 'https://schema.org',
+    '@type': 'CollegeOrUniversity',
+    name: brand.name,
+    alternateName: t(settings, 'site_name', locale === 'fr' ? 'en' : 'fr'),
+    url: SITE_URL,
+    logo: `${SITE_URL}${brand.logo.startsWith('/') ? brand.logo : ''}`,
+    email: contact.emails[0],
+    telephone: contact.phones[0],
+    address: { '@type': 'PostalAddress', streetAddress: contact.address, addressLocality: 'Bertoua', addressCountry: 'CM' },
+    sameAs: social.map(s => s.url),
+  };
 
   return (
     <html lang={locale} dir={isRTL ? 'rtl' : 'ltr'}>
       <head>
+        <link rel="preconnect" href="https://fonts.googleapis.com" />
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
         <link
-          href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;600;700&family=Inter:wght@300;400;500;600;700&family=Noto+Sans+Arabic:wght@400;600&family=Noto+Sans+SC:wght@400;700&family=Noto+Sans+KR:wght@400;700&display=swap"
+          href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;600;700&family=Inter:wght@300;400;500;600;700&display=swap"
           rel="stylesheet"
         />
-        <link rel="manifest" href="/site.webmanifest" />
-        <link rel="icon" href="/favicon.png" type="image/png" />
-        <meta name="theme-color" content="#0A1628" />
+        {(locale === 'ar' || locale === 'zh' || locale === 'ko') && (
+          <link
+            href="https://fonts.googleapis.com/css2?family=Noto+Sans+Arabic:wght@400;600&family=Noto+Sans+SC:wght@400;700&family=Noto+Sans+KR:wght@400;700&display=swap"
+            rel="stylesheet"
+          />
+        )}
+        <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd).replace(/</g, '\\u003c') }} />
       </head>
       <body>
+        <a href="#main-content" className="skip-link">{fr ? 'Aller au contenu principal' : 'Skip to main content'}</a>
         <NextIntlClientProvider messages={messages} locale={locale}>
-          <Navbar />
-          <main className="min-h-screen">{children}</main>
-          <Footer />
-          <FloatingActions />
+          <div className="fixed top-0 inset-x-0 z-50">
+            <AnnouncementBar ads={adsFor(ads, 'announcement_bar')} locale={locale} />
+            <Navbar
+              brand={brand}
+              institutes={institutes}
+              social={social.filter(s => s.show_in_header)}
+              admissionsOpen={settings.admissions_open !== 'false'}
+            />
+          </div>
+          <main id="main-content" tabIndex={-1} className="min-h-screen outline-none" style={{ paddingTop: 'var(--announce-h, 0px)' }}>{children}</main>
+          <Footer
+            brand={brand}
+            contact={contact}
+            social={social.filter(s => s.show_in_footer)}
+            institutes={institutes}
+            footerAds={adsFor(ads, 'footer')}
+            copyright={settings.copyright_text}
+          />
+          <FloatingActions whatsapp={contact.whatsapp} social={social.filter(s => s.show_floating && s.platform !== 'whatsapp')} />
+          <PopupAd ads={adsFor(ads, 'popup')} locale={locale} />
         </NextIntlClientProvider>
       </body>
     </html>

@@ -1,17 +1,18 @@
-export const dynamic = 'force-dynamic';
 
 import { getTranslations } from 'next-intl/server';
 import Link from 'next/link';
-import Image from 'next/image';
+import CmsHero from '@/components/shared/CmsHero';
+import AdBanner from '@/components/publicity/AdBanner';
+import { adsFor, formatFee, getAds, getSettings } from '@/lib/cms';
 import ApplicationStatus from '@/components/admission/ApplicationStatus';
 import { CheckCircle, ArrowRight, FileText, Upload, CreditCard, Clock, Mail, GraduationCap, MapPin } from 'lucide-react';
 
-const REQUIREMENTS = [
+const defaultRequirements = (fee: { en: string; fr: string }) => [
   { number: 1, en: 'An individually filled out form duly stamped at 1,500 XAF by the candidate', fr: 'Un formulaire individuel dûment rempli et timbré à 1 500 FCFA par le candidat' },
   { number: 2, en: 'Four passport-sized photos 4×4 cm (write your name on the back)', fr: "Quatre photos d'identité 4×4 cm (écrire le nom au dos)" },
   { number: 3, en: 'A certified true copy of the birth certificate issued within the last 3 months', fr: "Une copie certifiée conforme de l'acte de naissance délivré dans les 3 derniers mois" },
   { number: 4, en: 'A certified true copy of the Baccalaureate, GCE A Level, or equivalent recognized diploma', fr: 'Une copie certifiée conforme du Baccalauréat, GCE A Level, ou tout autre diplôme équivalent reconnu' },
-  { number: 5, en: 'Payment receipt of the non-refundable pre-registration fee of 35,000 XAF (bank account details provided on request)', fr: "Reçu de paiement des frais de préinscription non remboursables de 35 000 FCFA (coordonnées bancaires fournies sur demande)" },
+  { number: 5, en: `Payment receipt of the non-refundable pre-registration fee of ${fee.en} XAF (bank account details provided on request)`, fr: `Reçu de paiement des frais de préinscription non remboursables de ${fee.fr} FCFA (coordonnées bancaires fournies sur demande)` },
   { number: 6, en: 'One stamped A4 envelope with postage corresponding to the weight of attached documents', fr: 'Une enveloppe format A4 timbrée avec affranchissement correspondant au poids des documents joints' },
 ];
 
@@ -19,6 +20,15 @@ export default async function AdmissionPage({ params }: { params: Promise<{ loca
   const { locale } = await params;
   const t = await getTranslations({ locale, namespace: 'admission' });
   const isFr = locale === 'fr';
+  const [settings, ads] = await Promise.all([getSettings(), getAds()]);
+  const year = settings.academic_year;
+  const open = settings.admissions_open !== 'false';
+  const feeNum = Number(settings.preregistration_fee) || 35000;
+  const fee = { en: formatFee(feeNum, 'en'), fr: formatFee(feeNum, 'fr') };
+  const customReq = (isFr ? settings.admission_requirements_fr : settings.admission_requirements_en) || settings.admission_requirements_en;
+  const REQUIREMENTS = customReq?.trim()
+    ? customReq.split(/\r?\n/).map(l => l.trim()).filter(Boolean).map((l, i) => ({ number: i + 1, en: l, fr: l }))
+    : defaultRequirements(fee);
 
   const steps = [
     { icon: FileText, text: t('step1') },
@@ -31,20 +41,11 @@ export default async function AdmissionPage({ params }: { params: Promise<{ loca
 
   return (
     <>
-      {/* Hero */}
-      <section className="relative pt-16 lg:pt-20">
-        <div className="relative h-64 md:h-80 overflow-hidden">
-          <Image src="/images/3.jpg" alt="Admission" fill className="object-cover object-top" />
-          <div className="absolute inset-0 bg-[#0A1628]/65" />
-          <div className="relative h-full flex flex-col items-center justify-center text-center px-4">
-            <span className="inline-block bg-[#C9A84C] text-[#0A1628] text-xs font-bold px-4 py-1 rounded-full mb-4 uppercase">
-              {isFr ? 'Admissions 2026–2027 Ouvertes' : '2026–2027 Admissions Open'}
-            </span>
-            <h1 className="text-3xl md:text-5xl font-bold text-white font-heading mb-3">{t('title')}</h1>
-            <p className="text-gray-300 text-base md:text-lg max-w-2xl">{t('subtitle')}</p>
-          </div>
-        </div>
-      </section>
+      <CmsHero pageKey="admission" locale={locale} fallbackImage="/images/3.jpg" fallbackTitle={t('title')} fallbackSubtitle={t('subtitle')}
+        badge={<span className="inline-block bg-[#C9A84C] text-[#0A1628] text-xs font-bold px-4 py-1 rounded-full mb-4 uppercase">
+          {open ? (isFr ? `Admissions ${year} ouvertes` : `${year} Admissions Open`) : (isFr ? `Année académique ${year}` : `Academic year ${year}`)}
+        </span>} />
+      <AdBanner ads={adsFor(ads, 'page_top', 'admission')} locale={locale} />
 
       {/* Application File Requirements */}
       <section className="py-14 bg-[#0A1628]">
@@ -52,7 +53,7 @@ export default async function AdmissionPage({ params }: { params: Promise<{ loca
           <h2 className="text-2xl font-bold text-white font-heading mb-2 text-center">
             {isFr ? 'Dossier de Candidature' : 'Application File Requirements'}
           </h2>
-          <p className="text-gray-400 text-center text-sm mb-8">
+          <p className="text-gray-300 text-center text-sm mb-8">
             {isFr ? 'Rassemblez tous les documents suivants avant de postuler.' : 'Gather all the following documents before applying.'}
           </p>
           <div className="space-y-3">
@@ -77,7 +78,7 @@ export default async function AdmissionPage({ params }: { params: Promise<{ loca
                 { en: 'Ndoumbi campus — Bertoua', fr: 'Campus de Ndoumbi — Bertoua' },
               ].map(loc => (
                 <div key={loc.en} className="flex items-start gap-3">
-                  <MapPin className="w-4 h-4 text-[#C9A84C] flex-shrink-0 mt-0.5" />
+                  <MapPin className="w-4 h-4 text-[#C9A84C] flex-shrink-0 mt-0.5" aria-hidden="true" />
                   <span className="text-gray-300 text-sm">{isFr ? loc.fr : loc.en}</span>
                 </div>
               ))}
@@ -105,10 +106,10 @@ export default async function AdmissionPage({ params }: { params: Promise<{ loca
                   return (
                     <div key={i} className="flex gap-4 items-start">
                       <div className="w-10 h-10 bg-[#0A1628] rounded-xl flex items-center justify-center flex-shrink-0">
-                        <Icon className="w-5 h-5 text-[#C9A84C]" />
+                        <Icon className="w-5 h-5 text-[#C9A84C]" aria-hidden="true" />
                       </div>
                       <div>
-                        <span className="text-xs text-gray-400 font-bold uppercase">{isFr ? `Étape ${i + 1}` : `Step ${i + 1}`}</span>
+                        <span className="text-xs text-gray-500 font-bold uppercase">{isFr ? `Étape ${i + 1}` : `Step ${i + 1}`}</span>
                         <p className="text-gray-700 text-sm">{step.text}</p>
                       </div>
                     </div>
@@ -119,8 +120,8 @@ export default async function AdmissionPage({ params }: { params: Promise<{ loca
               <div className="flex flex-col sm:flex-row gap-3">
                 <Link href={`/${locale}/admission/apply`}
                   className="inline-flex items-center gap-2 bg-[#C9A84C] text-[#0A1628] font-bold px-8 py-4 rounded-xl hover:bg-[#E8C96A] transition text-base shadow-lg">
-                  <GraduationCap className="w-5 h-5" />
-                  {t('apply_title')} <ArrowRight className="w-4 h-4" />
+                  <GraduationCap className="w-5 h-5" aria-hidden="true" />
+                  {t('apply_title')} <ArrowRight className="w-4 h-4" aria-hidden="true" />
                 </Link>
                 <Link href={`/${locale}/schools/programs`}
                   className="inline-flex items-center gap-2 border border-[#0A1628] text-[#0A1628] font-bold px-6 py-4 rounded-xl hover:bg-gray-50 transition text-sm">
@@ -140,13 +141,13 @@ export default async function AdmissionPage({ params }: { params: Promise<{ loca
                 </h3>
                 <ul className="space-y-2">
                   {[
-                    { en: 'Pre-registration fee: 35,000 XAF (non-refundable)', fr: 'Frais de préinscription : 35 000 FCFA (non remboursables)' },
+                    { en: `Pre-registration fee: ${fee.en} XAF (non-refundable)`, fr: `Frais de préinscription : ${fee.fr} FCFA (non remboursables)` },
                     { en: 'Processing time: 7–14 business days', fr: 'Délai de traitement : 7 à 14 jours ouvrables' },
-                    { en: 'Academic year: 2026–2027', fr: 'Année académique : 2026–2027' },
+                    { en: `Academic year: ${year}`, fr: `Année académique : ${year}` },
                     { en: 'All programmes offered in English & French', fr: "Tous les programmes offerts en anglais et en français" },
                   ].map(item => (
                     <li key={item.en} className="flex items-start gap-2 text-sm text-gray-600">
-                      <CheckCircle className="w-4 h-4 text-[#C9A84C] flex-shrink-0 mt-0.5" />
+                      <CheckCircle className="w-4 h-4 text-[#C9A84C] flex-shrink-0 mt-0.5" aria-hidden="true" />
                       {isFr ? item.fr : item.en}
                     </li>
                   ))}

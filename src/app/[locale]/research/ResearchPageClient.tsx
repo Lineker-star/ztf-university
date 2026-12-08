@@ -1,5 +1,4 @@
 'use client';
-import Image from 'next/image';
 import Link from 'next/link';
 import { ExternalLink, Leaf, Heart, Cpu, Users, Radio, BarChart3, Smartphone, Database, Stethoscope, Scale } from 'lucide-react';
 
@@ -33,22 +32,6 @@ export default function ResearchPageClient({ locale }: { locale: string }) {
 
   return (
     <>
-      {/* HERO */}
-      <section className="relative pt-16 lg:pt-20">
-        <div className="relative h-72 md:h-80 overflow-hidden">
-          <Image src="/images/2.jpg" alt="Research & Innovation" fill className="object-cover object-top" priority />
-          <div className="absolute inset-0 bg-[#0A1628]/60" />
-          <div className="relative h-full flex flex-col items-center justify-center text-center px-4">
-            <h1 className="text-3xl md:text-5xl font-bold text-white font-heading mb-2">
-              {isFr ? 'Recherche & Innovation' : 'Research & Innovation'}
-            </h1>
-            <p className="text-[#C9A84C] font-semibold text-sm md:text-base">
-              {isFr ? 'Faire avancer la connaissance en Afrique Centrale' : 'Advancing Knowledge in Central Africa'}
-            </p>
-          </div>
-        </div>
-      </section>
-
       {/* WCS PARTNERSHIP BANNER */}
       <section className="py-12 bg-[#C9A84C]">
         <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 text-center">

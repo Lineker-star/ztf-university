@@ -1,35 +1,32 @@
-export const dynamic = 'force-dynamic';
-
-
-import Image from 'next/image';
+import type { Metadata } from 'next';
 import GalleryClient from './GalleryClient';
+import { DEFAULT_GALLERY } from '@/data/gallery';
+import CmsHero from '@/components/shared/CmsHero';
+import { getGallery } from '@/lib/cms';
+
+export const revalidate = 60;
+
+export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }): Promise<Metadata> {
+  const { locale } = await params;
+  return { title: locale === 'fr' ? 'Galerie | IU-ZTF' : 'Gallery | ZTF University Institute', alternates: { canonical: `/${locale}/gallery` } };
+}
 
 export default async function GalleryPage({ params }: { params: Promise<{ locale: string }> }) {
   const { locale } = await params;
+  const fr = locale === 'fr';
+  const rows = await getGallery();
+  const images = rows && rows.length
+    ? rows.map(r => ({ src: r.image_url, category: r.category, title_en: r.title_en, title_fr: r.title_fr, desc_en: r.description_en, desc_fr: r.description_fr }))
+    : DEFAULT_GALLERY;
 
   return (
     <>
-      {/* Hero */}
-      <section className="relative pt-16 lg:pt-20">
-        <div className="relative h-64 md:h-80 overflow-hidden">
-          <Image src="/images/5.jpg" alt="Media Gallery" fill className="object-cover" priority />
-          <div className="absolute inset-0 bg-[#0A1628]/65" />
-          <div className="relative h-full flex flex-col items-center justify-center text-center px-4">
-            <h1 className="text-3xl md:text-5xl font-bold text-white font-heading mb-3">
-              {locale === 'fr' ? 'Galerie Médias' : 'Media Gallery'}
-            </h1>
-            <p className="text-gray-300 text-base md:text-lg max-w-2xl">
-              {locale === 'fr'
-                ? "L'esprit de l'Institut Universitaire ZTF en images"
-                : 'Capturing the spirit of ZTF University Institute'}
-            </p>
-          </div>
-        </div>
-      </section>
-
+      <CmsHero pageKey="gallery" locale={locale} fallbackImage="/images/5.jpg"
+        fallbackTitle={fr ? 'Galerie médias' : 'Media Gallery'}
+        fallbackSubtitle={fr ? "L'esprit de l'Institut Universitaire ZTF en images" : 'Capturing the spirit of ZTF University Institute'} />
       <section className="py-16 bg-gray-50">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <GalleryClient />
+          <GalleryClient images={images} />
         </div>
       </section>
     </>

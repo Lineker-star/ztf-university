@@ -1,70 +1,88 @@
 'use client';
 import { useState, useEffect } from 'react';
-import { MessageCircle, ArrowUp } from 'lucide-react';
+import Link from 'next/link';
+import { useLocale } from 'next-intl';
+import { ArrowUp, Share2, X } from 'lucide-react';
+import SocialIcon, { SOCIAL_COLORS } from './SocialIcon';
+import type { SocialLink } from '@/lib/cms/types';
 
-export default function FloatingActions() {
+/** WhatsApp button, optional social speed-dial, back-to-top and the cookie notice. */
+export default function FloatingActions({ whatsapp, social }: { whatsapp: string; social: SocialLink[] }) {
+  const locale = useLocale();
+  const fr = locale === 'fr';
   const [showTop, setShowTop] = useState(false);
   const [showCookie, setShowCookie] = useState(false);
+  const [dialOpen, setDialOpen] = useState(false);
 
   useEffect(() => {
-    const handleScroll = () => setShowTop(window.scrollY > 400);
-    window.addEventListener('scroll', handleScroll);
-
-    // Show cookie banner if not already accepted/declined
-    if (!localStorage.getItem('ztf-cookie-consent')) {
-      setTimeout(() => setShowCookie(true), 2000);
-    }
-
-    return () => window.removeEventListener('scroll', handleScroll);
+    const onScroll = () => setShowTop(window.scrollY > 400);
+    window.addEventListener('scroll', onScroll, { passive: true });
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    try {
+      if (!localStorage.getItem('ztf-cookie-consent')) timer = setTimeout(() => setShowCookie(true), 2000);
+    } catch { /* storage unavailable */ }
+    return () => { window.removeEventListener('scroll', onScroll); if (timer) clearTimeout(timer); };
   }, []);
 
-  const scrollToTop = () => window.scrollTo({ top: 0, behavior: 'smooth' });
-
   const handleCookie = (accept: boolean) => {
-    localStorage.setItem('ztf-cookie-consent', accept ? 'accepted' : 'declined');
+    try { localStorage.setItem('ztf-cookie-consent', accept ? 'accepted' : 'declined'); } catch { /* ignore */ }
     setShowCookie(false);
   };
 
   return (
     <>
-      {/* WhatsApp floating button */}
-      <a
-        href="https://wa.me/237679424710"
-        target="_blank"
-        rel="noopener noreferrer"
-        className="fixed bottom-6 right-6 z-40 w-14 h-14 bg-green-500 rounded-full shadow-lg flex items-center justify-center hover:bg-green-600 transition animate-[pulse_2s_ease-in-out_infinite]"
-        aria-label="WhatsApp"
-      >
-        <MessageCircle className="w-7 h-7 text-white" />
-      </a>
+      <div className={`fixed right-4 sm:right-6 z-40 flex flex-col items-end gap-3 transition-all ${showCookie ? 'bottom-36 sm:bottom-24' : 'bottom-5 sm:bottom-6'}`}>
+        {showTop && (
+          <button type="button" onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
+            className="w-11 h-11 bg-[#0A1628] border border-[#C9A84C]/50 rounded-full shadow-lg flex items-center justify-center hover:bg-[#C9A84C] hover:text-[#0A1628] transition text-white"
+            aria-label={fr ? 'Retour en haut' : 'Back to top'}>
+            <ArrowUp className="w-5 h-5" aria-hidden="true" />
+          </button>
+        )}
 
-      {/* Back to top */}
-      {showTop && (
-        <button
-          onClick={scrollToTop}
-          className="fixed bottom-24 right-6 z-40 w-12 h-12 bg-[#0A1628] border border-[#C9A84C]/50 rounded-full shadow-lg flex items-center justify-center hover:bg-[#C9A84C] hover:text-[#0A1628] transition text-white"
-          aria-label="Back to top"
-        >
-          <ArrowUp className="w-5 h-5" />
-        </button>
-      )}
+        {social.length > 0 && (
+          <div className="flex flex-col items-end gap-2">
+            {dialOpen && social.map(s => (
+              <a key={s.id} href={s.url} target="_blank" rel="noopener noreferrer" aria-label={s.label || s.platform}
+                style={{ backgroundColor: SOCIAL_COLORS[s.platform] || '#0A1628' }}
+                className="w-11 h-11 rounded-full shadow-lg flex items-center justify-center text-white hover:scale-105 transition">
+                <SocialIcon platform={s.platform} className="w-5 h-5" />
+              </a>
+            ))}
+            <button type="button" onClick={() => setDialOpen(o => !o)} aria-expanded={dialOpen}
+              aria-label={fr ? 'Nos réseaux sociaux' : 'Our social media'}
+              className="w-11 h-11 rounded-full shadow-lg flex items-center justify-center bg-[#C9A84C] text-[#0A1628] hover:bg-[#E8C96A] transition">
+              {dialOpen ? <X className="w-5 h-5" aria-hidden="true" /> : <Share2 className="w-5 h-5" aria-hidden="true" />}
+            </button>
+          </div>
+        )}
 
-      {/* Cookie Consent Banner */}
+        {whatsapp && (
+          <a href={whatsapp} target="_blank" rel="noopener noreferrer" aria-label={fr ? 'Discuter sur WhatsApp' : 'Chat with us on WhatsApp'}
+            className="w-14 h-14 bg-[#25D366] rounded-full shadow-lg flex items-center justify-center hover:bg-[#1ebe5a] transition text-white motion-safe:animate-[pulse_2.5s_ease-in-out_infinite]">
+            <SocialIcon platform="whatsapp" className="w-7 h-7" />
+          </a>
+        )}
+      </div>
+
       {showCookie && (
-        <div className="fixed bottom-0 left-0 right-0 z-50 bg-[#0A1628] border-t border-[#C9A84C]/30 p-4">
-          <div className="max-w-7xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-4">
-            <p className="text-gray-300 text-sm">
-              We use cookies to improve your experience on ZTF University Institute website.{' '}
-              <span className="text-gray-400">Your data is handled in accordance with our privacy policy.</span>
+        <div role="region" aria-label={fr ? 'Avis sur les cookies' : 'Cookie notice'}
+          className="fixed bottom-0 inset-x-0 z-50 bg-[#0A1628] border-t border-[#C9A84C]/30 p-4">
+          <div className="max-w-7xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-3">
+            <p className="text-gray-300 text-sm text-center sm:text-left">
+              {fr
+                ? 'Nous utilisons des cookies essentiels pour améliorer votre expérience. '
+                : 'We use essential cookies to improve your experience. '}
+              <Link href={`/${locale}/privacy`} className="text-[#C9A84C] underline">{fr ? 'Politique de confidentialité' : 'Privacy policy'}</Link>
             </p>
             <div className="flex gap-3 flex-shrink-0">
-              <button onClick={() => handleCookie(true)}
+              <button type="button" onClick={() => handleCookie(true)}
                 className="px-5 py-2 bg-[#C9A84C] text-[#0A1628] font-bold rounded-lg text-sm hover:bg-[#E8C96A] transition">
-                Accept
+                {fr ? 'Accepter' : 'Accept'}
               </button>
-              <button onClick={() => handleCookie(false)}
+              <button type="button" onClick={() => handleCookie(false)}
                 className="px-5 py-2 bg-white/10 text-white rounded-lg text-sm hover:bg-white/20 transition">
-                Decline
+                {fr ? 'Refuser' : 'Decline'}
               </button>
             </div>
           </div>

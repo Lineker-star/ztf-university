@@ -1,4 +1,6 @@
 'use client';
+import ApplicationDocuments from '@/components/admin/ApplicationDocuments';
+import { showToast } from '@/components/admin/Toast';
 import { useState, useEffect } from 'react';
 import { Search, X, Check, ChevronRight, Clock, Eye, CheckCircle, XCircle, PauseCircle, GraduationCap, RefreshCw } from 'lucide-react';
 
@@ -48,6 +50,8 @@ export default function AdminAdmissionsPage() {
   const [selected, setSelected] = useState<Application | null>(null);
   const [notes, setNotes] = useState('');
   const [newStatus, setNewStatus] = useState('');
+  const [notify, setNotify] = useState(true);
+  const [notifyMsg, setNotifyMsg] = useState('');
   const [updating, setUpdating] = useState(false);
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
 
@@ -93,11 +97,19 @@ export default function AdminAdmissionsPage() {
     try {
       const { createClientClient } = await import('@/lib/supabase/client');
       const supabase = createClientClient();
-      await supabase.from('applications').update({
-        status: newStatus || selected.status,
+      const status = newStatus || selected.status;
+      const { error } = await supabase.from('applications').update({
+        status,
         notes: notes,
         reviewed_at: new Date().toISOString(),
       }).eq('id', selected.id);
+      if (error) { showToast(`Could not save: ${error.message}`, 'error'); return; }
+      if (notify && status !== selected.status && status !== 'pending') {
+        const r = await fetch(`/api/admin/applications/${selected.id}/notify`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ status, message: notifyMsg }) });
+        const j = await r.json().catch(() => ({}));
+        showToast(r.ok ? 'Saved and applicant notified by email.' : `Saved, but the email failed: ${j.error || 'unknown error'}`, r.ok ? 'success' : 'warning');
+      } else showToast('Application updated.');
+      setNotifyMsg('');
       await loadApplications();
       setSelected(null);
     } catch { } finally { setUpdating(false); }
@@ -436,22 +448,24 @@ export default function AdminAdmissionsPage() {
                       <option key={key} value={key}>{val.label}</option>
                     ))}
                   </select>
+                  {selected && newStatus !== selected.status && newStatus !== 'pending' && (
+                    <div className="bg-blue-50 border border-blue-100 rounded-xl p-3 space-y-2">
+                      <label className="flex items-center gap-2 text-sm text-blue-900">
+                        <input type="checkbox" checked={notify} onChange={e => setNotify(e.target.checked)} className="accent-[#0A1628]" />
+                        Email the applicant about this decision
+                      </label>
+                      {notify && <textarea value={notifyMsg} onChange={e => setNotifyMsg(e.target.value)} rows={2} aria-label="Optional message to the applicant"
+                        placeholder="Optional personal message included in the email…" className="w-full border border-blue-200 rounded-lg px-3 py-2 text-sm bg-white" />}
+                    </div>
+                  )}
                   <textarea value={notes} onChange={e => setNotes(e.target.value)} rows={4}
                     placeholder="Internal notes (not visible to applicant)..."
                     className="w-full border border-gray-200 rounded-xl px-4 py-3 text-sm focus:border-[#C9A84C] outline-none resize-none" />
                 </div>
               </section>
 
-              {/* Documents */}
-              {(selected.photo_url || selected.certificate_url) && (
-                <section>
-                  <h4 className="font-bold text-[#0A1628] text-sm mb-3 uppercase tracking-wider text-gray-500">Documents</h4>
-                  <div className="flex gap-3">
-                    {selected.photo_url && <a href={selected.photo_url} target="_blank" rel="noopener noreferrer" className="text-xs text-[#C9A84C] hover:underline">📸 Photo</a>}
-                    {selected.certificate_url && <a href={selected.certificate_url} target="_blank" rel="noopener noreferrer" className="text-xs text-[#C9A84C] hover:underline">📄 Certificate</a>}
-                  </div>
-                </section>
-              )}
+              {/* Documents (private storage, signed links) */}
+              <ApplicationDocuments applicationId={selected.id} />
 
               <div className="flex gap-3 pt-3">
                 <button onClick={updateApplication} disabled={updating}
