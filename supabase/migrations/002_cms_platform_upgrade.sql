@@ -129,6 +129,8 @@ alter table public.cms_programs
   add column if not exists is_featured boolean default false,
   add column if not exists created_at timestamptz default now();
 alter table public.cms_programs alter column school_id drop not null;
+-- Level is a free display label ("BSc / HND", "Vocational Certificate"…), edited in Admin → Structure & Fees.
+alter table public.cms_programs drop constraint if exists cms_programs_level_check;
 update public.cms_programs p
 set institute_id = s.institute_id
 from public.cms_schools s
@@ -138,10 +140,10 @@ where p.school_id = s.id and p.institute_id is null;
 alter table public.cms_page_content
   add column if not exists data jsonb,
   add column if not exists content text;
-do $ begin
+do $$ begin
   begin alter table public.cms_page_content alter column key drop not null; exception when others then null; end;
   begin alter table public.cms_page_content alter column content_en drop not null; exception when others then null; end;
-end $;
+end $$;
 -- Admin editors upsert one row per (page, section).
 delete from public.cms_page_content a using public.cms_page_content b
   where a.page = b.page and a.section is not distinct from b.section and a.ctid < b.ctid;

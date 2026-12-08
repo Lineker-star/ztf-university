@@ -26,7 +26,13 @@
     "faculty_short": "교수진",
     "research_short": "연구",
     "contact_us": "문의하기",
-    "follow_us": "팔로우"
+    "follow_us": "팔로우",
+    "menu": "메뉴",
+    "install_app": "앱 설치",
+    "install_hint": "ZTF University를 홈 화면에 추가하세요.",
+    "install_ios_1": "탭하세요",
+    "install_ios_2": "그런 다음 “홈 화면에 추가”를 선택하세요.",
+    "install": "설치"
   },
   "hero": {
     "tagline": "세계 혁신가와 리더를 육성하여 글로벌 영향력 창출",

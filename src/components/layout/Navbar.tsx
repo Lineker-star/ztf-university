@@ -4,9 +4,8 @@ import Image from 'next/image';
 import { usePathname } from 'next/navigation';
 import { useLocale, useTranslations } from 'next-intl';
 import { useState, useEffect, useRef, useId } from 'react';
-import { createPortal } from 'react-dom';
-import { Menu, X, ChevronDown, GraduationCap } from 'lucide-react';
-import LanguageSwitcher, { LanguageGrid } from './LanguageSwitcher';
+import { ChevronDown, GraduationCap } from 'lucide-react';
+import LanguageSwitcher from './LanguageSwitcher';
 import SocialIcon from '@/components/shared/SocialIcon';
 import type { SocialLink } from '@/lib/cms/types';
 import { isOptimizable } from '@/lib/utils';
@@ -56,11 +55,7 @@ export default function Navbar({ brand, institutes, social, admissionsOpen }: {
   const locale = useLocale();
   const nav = useTranslations('nav');
   const pathname = usePathname() || '';
-  const [mobileOpen, setMobileOpen] = useState(false);
-  const [schoolsOpenMobile, setSchoolsOpenMobile] = useState(false);
   const [scrolled, setScrolled] = useState(false);
-  const menuId = useId();
-  const closeRef = useRef<HTMLButtonElement>(null);
 
   useEffect(() => {
     const onScroll = () => setScrolled(window.scrollY > 20);
@@ -69,17 +64,7 @@ export default function Navbar({ brand, institutes, social, admissionsOpen }: {
     return () => window.removeEventListener('scroll', onScroll);
   }, []);
 
-  const [lastPath, setLastPath] = useState(pathname);
-  if (lastPath !== pathname) { setLastPath(pathname); setMobileOpen(false); }
 
-  useEffect(() => {
-    if (!mobileOpen) return;
-    document.body.style.overflow = 'hidden';
-    closeRef.current?.focus();
-    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') setMobileOpen(false); };
-    document.addEventListener('keydown', onKey);
-    return () => { document.body.style.overflow = ''; document.removeEventListener('keydown', onKey); };
-  }, [mobileOpen]);
 
   const base = `/${locale}`;
   const schoolsMenu: (Item & { sub?: string } | null)[] = [
@@ -114,7 +99,7 @@ export default function Navbar({ brand, institutes, social, admissionsOpen }: {
     <nav aria-label={nav('main_nav')} translate="no"
       className={`transition-all duration-300 ${scrolled ? 'bg-[#0A1628]/95 shadow-xl backdrop-blur-md' : 'bg-[#0A1628]'}`}>
       <div className="max-w-[90rem] mx-auto px-3 sm:px-6 lg:px-8">
-        <div className={`flex items-center justify-between gap-2 transition-all ${scrolled ? 'h-16' : 'h-16 lg:h-20'}`}>
+        <div className={`flex items-center justify-between gap-2 transition-all ${scrolled ? 'h-14 lg:h-16' : 'h-14 lg:h-20'}`}>
           {/* Brand */}
           <Link href={base} className="flex items-center gap-2.5 flex-shrink min-w-0" aria-label={`${brand.name} — ${nav('home')}`}>
             <Image src={brand.logo} alt="" width={52} height={52} priority unoptimized={!isOptimizable(brand.logo)}
@@ -174,106 +159,17 @@ export default function Navbar({ brand, institutes, social, admissionsOpen }: {
                 ))}
               </div>
             )}
-            <LanguageSwitcher className="hidden sm:block" />
+            <LanguageSwitcher />
             {admissionsOpen && (
               <Link href={`${base}/admission/apply`}
-                className="hidden md:inline-flex items-center gap-1.5 h-10 bg-[#C9A84C] text-[#0A1628] font-bold px-4 rounded-lg hover:bg-[#E8C96A] transition text-sm whitespace-nowrap shadow-lg shadow-[#C9A84C]/20">
+                className="hidden lg:inline-flex items-center gap-1.5 h-10 bg-[#C9A84C] text-[#0A1628] font-bold px-4 rounded-lg hover:bg-[#E8C96A] transition text-sm whitespace-nowrap shadow-lg shadow-[#C9A84C]/20">
                 <GraduationCap className="w-4 h-4" aria-hidden="true" />{nav('apply')}
               </Link>
             )}
-            <button type="button" onClick={() => setMobileOpen(true)} aria-expanded={mobileOpen} aria-controls={menuId}
-              aria-label={nav('open_menu')}
-              className="lg:hidden w-11 h-11 flex items-center justify-center text-white hover:bg-white/10 rounded-lg transition">
-              <Menu className="w-6 h-6" aria-hidden="true" />
-            </button>
           </div>
         </div>
       </div>
 
-      {/* Mobile / tablet slide-in menu */}
-      {mobileOpen && createPortal(
-        <div className="lg:hidden fixed inset-0 z-[60]" role="dialog" aria-modal="true" aria-label={nav('main_nav')} id={menuId} translate="no">
-          <button type="button" tabIndex={-1} aria-hidden="true" className="absolute inset-0 bg-black/60 backdrop-blur-sm animate-[fadeIn_.15s_ease-out]"
-            onClick={() => setMobileOpen(false)} />
-          <div className="absolute inset-y-0 end-0 w-full max-w-sm bg-[#0A1628] shadow-2xl flex flex-col animate-[slideIn_.2s_ease-out]">
-            <div className="flex items-center justify-between h-16 px-4 border-b border-white/10 flex-shrink-0">
-              <Link href={base} className="flex items-center gap-2 min-w-0" onClick={() => setMobileOpen(false)}>
-                <Image src={brand.logo} alt="" width={36} height={36} className="w-9 h-9 object-contain" unoptimized={!isOptimizable(brand.logo)} />
-                <span className="text-white font-bold text-sm truncate">{brand.short || brand.name}</span>
-              </Link>
-              <button ref={closeRef} type="button" onClick={() => setMobileOpen(false)} aria-label={nav('close_menu')}
-                className="w-11 h-11 flex items-center justify-center text-white hover:bg-white/10 rounded-lg">
-                <X className="w-6 h-6" aria-hidden="true" />
-              </button>
-            </div>
-
-            <div className="flex-1 overflow-y-auto overscroll-contain px-3 py-4">
-              <ul className="space-y-0.5">
-                {[{ href: base, label: nav('home') }, primary[0]].map(l => (
-                  <li key={l.href}>
-                    <Link href={l.href} aria-current={isActive(l.href) ? 'page' : undefined}
-                      className={`flex items-center min-h-[48px] px-4 rounded-lg text-[15px] transition ${isActive(l.href) ? 'bg-[#C9A84C]/15 text-[#C9A84C] font-semibold' : 'text-gray-100 hover:bg-white/10'}`}>{l.label}</Link>
-                  </li>
-                ))}
-                <li>
-                  <button type="button" onClick={() => setSchoolsOpenMobile(o => !o)} aria-expanded={schoolsOpenMobile}
-                    className={`w-full flex items-center justify-between min-h-[48px] px-4 rounded-lg text-[15px] transition ${isActive(`${base}/schools`) ? 'text-[#C9A84C] font-semibold' : 'text-gray-100 hover:bg-white/10'}`}>
-                    {nav('schools')}
-                    <ChevronDown className={`w-4 h-4 transition-transform ${schoolsOpenMobile ? 'rotate-180' : ''}`} aria-hidden="true" />
-                  </button>
-                  {schoolsOpenMobile && (
-                    <ul className="ms-4 border-s border-[#C9A84C]/30 ps-2 my-1">
-                      {schoolsMenu.map(item => item && (
-                        <li key={item.href}>
-                          <Link href={item.href} onClick={() => setMobileOpen(false)} className="block px-3 py-2.5 rounded-lg text-sm text-gray-300 hover:text-white hover:bg-white/5">
-                            <span className="font-medium">{item.label}</span>
-                            {item.sub && <span className="block text-xs text-gray-500">{item.sub}</span>}
-                          </Link>
-                        </li>
-                      ))}
-                    </ul>
-                  )}
-                </li>
-                {[...primary.slice(1), ...secondary].map(l => (
-                  <li key={l.href}>
-                    <Link href={l.href} aria-current={isActive(l.href) ? 'page' : undefined}
-                      className={`flex items-center min-h-[48px] px-4 rounded-lg text-[15px] transition ${isActive(l.href) ? 'bg-[#C9A84C]/15 text-[#C9A84C] font-semibold' : 'text-gray-100 hover:bg-white/10'}`}>{l.label}</Link>
-                  </li>
-                ))}
-              </ul>
-
-              <div className="mt-6 px-1">
-                <p className="text-[#C9A84C] text-xs font-bold uppercase tracking-wider mb-2 px-1">{nav('language')}</p>
-                <LanguageGrid />
-              </div>
-
-              {social.length > 0 && (
-                <div className="mt-6 px-1">
-                  <p className="text-[#C9A84C] text-xs font-bold uppercase tracking-wider mb-2 px-1">{nav('follow_us')}</p>
-                  <div className="flex flex-wrap gap-2">
-                    {social.map(s => (
-                      <a key={s.id} href={s.url} target="_blank" rel="noopener noreferrer" aria-label={s.label || s.platform}
-                        className="w-11 h-11 rounded-full bg-white/10 text-white flex items-center justify-center hover:bg-[#C9A84C] hover:text-[#0A1628] transition">
-                        <SocialIcon platform={s.platform} />
-                      </a>
-                    ))}
-                  </div>
-                </div>
-              )}
-            </div>
-
-            {admissionsOpen && (
-              <div className="p-4 border-t border-white/10 flex-shrink-0 pb-[max(1rem,env(safe-area-inset-bottom))]">
-                <Link href={`${base}/admission/apply`}
-                  className="flex items-center justify-center gap-2 bg-[#C9A84C] text-[#0A1628] font-bold min-h-[48px] rounded-lg hover:bg-[#E8C96A] transition">
-                  <GraduationCap className="w-5 h-5" aria-hidden="true" />{nav('apply')}
-                </Link>
-              </div>
-            )}
-          </div>
-        </div>,
-        document.body,
-      )}
     </nav>
   );
 }

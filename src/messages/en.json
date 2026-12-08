@@ -26,7 +26,13 @@
     "faculty_short": "Faculty",
     "research_short": "Research",
     "contact_us": "Contact us",
-    "follow_us": "Follow us"
+    "follow_us": "Follow us",
+    "menu": "Menu",
+    "install_app": "Install the app",
+    "install_hint": "Add ZTF University to your home screen.",
+    "install_ios_1": "Tap",
+    "install_ios_2": "then “Add to Home Screen”.",
+    "install": "Install"
   },
   "hero": {
     "tagline": "Empowering World Innovators and Leaders for Global Impact",

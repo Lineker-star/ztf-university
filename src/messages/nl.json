@@ -26,7 +26,13 @@
     "faculty_short": "Docenten",
     "research_short": "Onderzoek",
     "contact_us": "Contact",
-    "follow_us": "Volg ons"
+    "follow_us": "Volg ons",
+    "menu": "Menu",
+    "install_app": "App installeren",
+    "install_hint": "Zet ZTF University op uw beginscherm.",
+    "install_ios_1": "Tik op",
+    "install_ios_2": "en dan “Zet op beginscherm”.",
+    "install": "Installeren"
   },
   "hero": {
     "tagline": "Wereldinnovatoren en leiders mondig maken voor wereldwijde impact",

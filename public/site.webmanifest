@@ -1,22 +1,24 @@
 {
+  "id": "/en",
   "name": "ZTF University Institute",
-  "short_name": "ZTF-UI",
-  "icons": [
-    {
-      "src": "/icon-192.png",
-      "sizes": "192x192",
-      "type": "image/png",
-      "purpose": "any"
-    },
-    {
-      "src": "/icon-512.png",
-      "sizes": "512x512",
-      "type": "image/png",
-      "purpose": "any"
-    }
-  ],
+  "short_name": "ZTF University",
+  "description": "ZTF University Institute, Bertoua, Cameroon — programmes, admissions, news and more.",
+  "start_url": "/en",
+  "scope": "/",
+  "display": "standalone",
+  "display_override": ["standalone", "minimal-ui"],
+  "orientation": "any",
   "theme_color": "#0A1628",
   "background_color": "#0A1628",
-  "display": "standalone",
-  "start_url": "/en"
+  "categories": ["education"],
+  "icons": [
+    { "src": "/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ],
+  "shortcuts": [
+    { "name": "Apply now", "url": "/en/admission/apply" },
+    { "name": "Programmes & fees", "url": "/en/schools/programs" },
+    { "name": "News", "url": "/en/blog" }
+  ]
 }

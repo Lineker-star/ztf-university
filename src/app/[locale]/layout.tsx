@@ -8,6 +8,7 @@ import FloatingActions from '@/components/shared/FloatingActions';
 import AnnouncementBar from '@/components/publicity/AnnouncementBar';
 import PopupAd from '@/components/publicity/PopupAd';
 import AutoTranslate from '@/components/shared/AutoTranslate';
+import MobileAppBar from '@/components/layout/MobileAppBar';
 import '../globals.css';
 import { locales } from '@/lib/i18n/request';
 import { adsFor, getAcademicStructure, getAds, getPhones, getSettings, getSocialLinks, t, whatsappHref } from '@/lib/cms';
@@ -20,6 +21,7 @@ export const viewport: Viewport = {
   themeColor: '#0A1628',
   width: 'device-width',
   initialScale: 1,
+  viewportFit: 'cover',
 };
 
 export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }): Promise<Metadata> {
@@ -58,6 +60,8 @@ export async function generateMetadata({ params }: { params: Promise<{ locale: s
       shortcut: s.favicon_url || '/favicon.ico?v=2',
     },
     manifest: '/site.webmanifest',
+    appleWebApp: { capable: true, title: 'ZTF University', statusBarStyle: 'black-translucent' },
+    formatDetection: { telephone: false },
   };
 }
 
@@ -133,7 +137,7 @@ export default async function LocaleLayout({
       <body>
         <a href="#main-content" className="skip-link" translate="no">{nav('skip')}</a>
         <NextIntlClientProvider messages={messages} locale={locale}>
-          <div className="fixed top-0 inset-x-0 z-50">
+          <div className="fixed top-0 inset-x-0 z-50 bg-[#0A1628] pt-[env(safe-area-inset-top)]">
             <AnnouncementBar ads={adsFor(ads, 'announcement_bar')} locale={locale} />
             <Navbar
               brand={brand}
@@ -142,7 +146,7 @@ export default async function LocaleLayout({
               admissionsOpen={settings.admissions_open !== 'false'}
             />
           </div>
-          <main id="main-content" tabIndex={-1} className="min-h-screen outline-none" style={{ paddingTop: 'var(--announce-h, 0px)' }}>{children}</main>
+          <main id="main-content" tabIndex={-1} className="min-h-screen outline-none" style={{ paddingTop: 'calc(var(--announce-h, 0px) + env(safe-area-inset-top))' }}>{children}</main>
           <Footer
             brand={brand}
             contact={contact}
@@ -150,6 +154,12 @@ export default async function LocaleLayout({
             institutes={institutes}
             footerAds={adsFor(ads, 'footer')}
             copyright={settings.copyright_text}
+          />
+          <MobileAppBar
+            institutes={institutes}
+            social={social.filter(s => s.show_in_footer || s.show_in_header)}
+            admissionsOpen={settings.admissions_open !== 'false'}
+            contact={{ phone: contact.phones[0], email: contact.emails[0], whatsapp: contact.whatsapp }}
           />
           <FloatingActions whatsapp={contact.whatsapp} social={social.filter(s => s.show_floating && s.platform !== 'whatsapp')} />
           <PopupAd ads={adsFor(ads, 'popup')} locale={locale} />

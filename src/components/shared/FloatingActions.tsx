@@ -31,17 +31,17 @@ export default function FloatingActions({ whatsapp, social }: { whatsapp: string
 
   return (
     <>
-      <div className={`fixed right-4 sm:right-6 z-40 flex flex-col items-end gap-3 transition-all ${showCookie ? 'bottom-36 sm:bottom-24' : 'bottom-5 sm:bottom-6'}`}>
+      <div className={`fixed end-4 lg:end-6 z-40 flex flex-col items-end gap-3 transition-all ${showCookie ? 'bottom-[calc(12rem+env(safe-area-inset-bottom))] lg:bottom-24' : 'bottom-[calc(5.5rem+env(safe-area-inset-bottom))] lg:bottom-6'}`}>
         {showTop && (
           <button type="button" onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
-            className="w-11 h-11 bg-[#0A1628] border border-[#C9A84C]/50 rounded-full shadow-lg flex items-center justify-center hover:bg-[#C9A84C] hover:text-[#0A1628] transition text-white"
+            className="hidden lg:flex w-11 h-11 bg-[#0A1628] border border-[#C9A84C]/50 rounded-full shadow-lg items-center justify-center hover:bg-[#C9A84C] hover:text-[#0A1628] transition text-white"
             aria-label={fr ? 'Retour en haut' : 'Back to top'}>
             <ArrowUp className="w-5 h-5" aria-hidden="true" />
           </button>
         )}
 
         {social.length > 0 && (
-          <div className="flex flex-col items-end gap-2">
+          <div className="hidden lg:flex flex-col items-end gap-2">
             {dialOpen && social.map(s => (
               <a key={s.id} href={s.url} target="_blank" rel="noopener noreferrer" aria-label={s.label || s.platform}
                 style={{ backgroundColor: SOCIAL_COLORS[s.platform] || '#0A1628' }}
@@ -59,7 +59,7 @@ export default function FloatingActions({ whatsapp, social }: { whatsapp: string
 
         {whatsapp && (
           <a href={whatsapp} target="_blank" rel="noopener noreferrer" aria-label={fr ? 'Discuter sur WhatsApp' : 'Chat with us on WhatsApp'}
-            className="w-14 h-14 bg-[#25D366] rounded-full shadow-lg flex items-center justify-center hover:bg-[#1ebe5a] transition text-white motion-safe:animate-[pulse_2.5s_ease-in-out_infinite]">
+            className="w-12 h-12 lg:w-14 lg:h-14 bg-[#25D366] rounded-full shadow-lg flex items-center justify-center hover:bg-[#1ebe5a] transition text-white motion-safe:animate-[pulse_2.5s_ease-in-out_infinite]">
             <SocialIcon platform="whatsapp" className="w-7 h-7" />
           </a>
         )}
@@ -67,7 +67,7 @@ export default function FloatingActions({ whatsapp, social }: { whatsapp: string
 
       {showCookie && (
         <div role="region" aria-label={fr ? 'Avis sur les cookies' : 'Cookie notice'}
-          className="fixed bottom-0 inset-x-0 z-50 bg-[#0A1628] border-t border-[#C9A84C]/30 p-4">
+          className="fixed bottom-[calc(4rem+env(safe-area-inset-bottom))] lg:bottom-0 inset-x-0 z-50 bg-[#0A1628] border-t border-[#C9A84C]/30 p-4">
           <div className="max-w-7xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-3">
             <p className="text-gray-300 text-sm text-center sm:text-left">
               {fr

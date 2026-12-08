@@ -124,3 +124,17 @@ html.translated-ltr body, html.translated-rtl body, body { top: 0 !important; }
 html { -webkit-text-size-adjust: 100%; }
 img, video, iframe { max-width: 100%; }
 .prose-cms table { display: block; overflow-x: auto; }
+
+/* ── App-like experience on phones & tablets ──────────────────────────── */
+@keyframes sheetUp { from { transform: translateY(100%) } to { transform: translateY(0) } }
+@media (max-width: 1023.98px) {
+  html { -webkit-tap-highlight-color: transparent; }
+  body { overscroll-behavior-x: none; }
+  a, button { touch-action: manipulation; }
+  /* Rounder, card-like sections feel native on small screens. */
+  main section { scroll-margin-top: 4.5rem; }
+}
+@media (display-mode: standalone) {
+  body { user-select: none; -webkit-user-select: none; }
+  input, textarea, [contenteditable], p, h1, h2, h3, li, td { user-select: text; -webkit-user-select: text; }
+}

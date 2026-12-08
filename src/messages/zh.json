@@ -26,7 +26,13 @@
     "faculty_short": "师资",
     "research_short": "科研",
     "contact_us": "联系我们",
-    "follow_us": "关注我们"
+    "follow_us": "关注我们",
+    "menu": "菜单",
+    "install_app": "安装应用",
+    "install_hint": "将 ZTF University 添加到主屏幕。",
+    "install_ios_1": "点按",
+    "install_ios_2": "然后选择“添加到主屏幕”。",
+    "install": "安装"
   },
   "hero": {
     "tagline": "培养全球创新者与领袖，创造世界影响",

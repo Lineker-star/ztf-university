@@ -27,7 +27,7 @@ export default function Footer({ brand, contact, social, institutes, footerAds, 
     <footer className="bg-[#0A1628] text-white" aria-labelledby="footer-heading">
       <h2 id="footer-heading" className="sr-only">{fr ? 'Pied de page' : 'Footer'}</h2>
       {footerAds.length > 0 && <AdBanner ads={footerAds} locale={locale} className="border-b border-white/10" />}
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-14 sm:py-16">
+      <div className="hidden lg:block max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-14 sm:py-16">
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-10">
           <div>
             <div className="flex items-center gap-3 mb-4">
@@ -125,6 +125,19 @@ export default function Footer({ brand, contact, social, institutes, footerAds, 
             <Link href={`${base}/privacy`} className="text-gray-500 hover:text-[#C9A84C] transition text-sm">{t('privacy')}</Link>
             <Link href={`${base}/terms`} className="text-gray-500 hover:text-[#C9A84C] transition text-sm">{t('terms')}</Link>
           </div>
+        </div>
+      </div>
+
+      {/* Phones & tablets: slim app-style footer (full details live in the Menu sheet and Contact page). */}
+      <div className="lg:hidden px-5 pt-6 pb-[calc(5.5rem+env(safe-area-inset-bottom))] text-center">
+        <div className="flex items-center justify-center gap-2 mb-3">
+          <Image src={brand.logo} alt="" width={28} height={28} className="w-7 h-7 object-contain" unoptimized={!isOptimizable(brand.logo)} />
+          <span className="text-sm font-semibold text-white">{brand.short || brand.name}</span>
+        </div>
+        <p className="text-gray-500 text-xs">{rights}</p>
+        <div className="flex justify-center gap-5 mt-2">
+          <Link href={`${base}/privacy`} className="text-gray-400 text-xs py-1">{t('privacy')}</Link>
+          <Link href={`${base}/terms`} className="text-gray-400 text-xs py-1">{t('terms')}</Link>
         </div>
       </div>
     </footer>

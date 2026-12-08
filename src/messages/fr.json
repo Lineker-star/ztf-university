@@ -26,7 +26,13 @@
     "faculty_short": "Enseignants",
     "research_short": "Recherche",
     "contact_us": "Nous contacter",
-    "follow_us": "Suivez-nous"
+    "follow_us": "Suivez-nous",
+    "menu": "Menu",
+    "install_app": "Installer l'application",
+    "install_hint": "Ajoutez ZTF University à votre écran d’accueil.",
+    "install_ios_1": "Touchez",
+    "install_ios_2": "puis « Sur l’écran d’accueil ».",
+    "install": "Installer"
   },
   "hero": {
     "tagline": "Former les Innovateurs et Leaders Mondiaux pour un Impact Global",
