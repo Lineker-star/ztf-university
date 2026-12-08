@@ -41,11 +41,15 @@ Only active users in `admin_users` can sign in. Each save republishes the public
 - **Academics**:
   - Structure & Fees: institutes, schools, fields/domains and programmes; inline fee editing and bulk fee adjustment with a preview; academic year, pre-registration fee and admissions status.
   - Faculty and Research.
-- **Website**: Home, Hero slideshow, About, Blog, Gallery, Media.
+- **Website**: Home, Hero slideshow, About, Page Content (research areas, products, projects; add more sections in `page-content/page.tsx`), Blog, Gallery, Media.
 - **Promotion**:
   - Publicity & Ads: announcement bar, popup and banner placements, with scheduling, themes and click stats.
   - Announcements, Social Media (links and where they appear, WhatsApp, YouTube videos) and Partners.
-- **System**: Site Settings, Legal Pages (privacy and terms), Admin Users (super admin only), Activity Log.
+- **System**: Site Settings, Site Text & Translations (override any interface text in any of the 10 languages; toggle automatic translation), Legal Pages (privacy and terms), Admin Users (super admin only), Activity Log.
+
+## Languages
+
+The site is available in 10 languages. Interface text comes from `src/messages/*.json` (complete for every language) plus admin overrides stored in `site_translations`. CMS content is written in English and French; for the other 8 languages it is translated automatically in the visitor's browser (Google Translate element), which admins can switch off.
 
 ## Scripts
 

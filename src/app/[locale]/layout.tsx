@@ -1,12 +1,13 @@
 import type { Metadata, Viewport } from 'next';
 import { NextIntlClientProvider } from 'next-intl';
-import { getMessages, setRequestLocale } from 'next-intl/server';
+import { getMessages, getTranslations, setRequestLocale } from 'next-intl/server';
 import { notFound } from 'next/navigation';
 import Navbar from '@/components/layout/Navbar';
 import Footer from '@/components/layout/Footer';
 import FloatingActions from '@/components/shared/FloatingActions';
 import AnnouncementBar from '@/components/publicity/AnnouncementBar';
 import PopupAd from '@/components/publicity/PopupAd';
+import AutoTranslate from '@/components/shared/AutoTranslate';
 import '../globals.css';
 import { locales } from '@/lib/i18n/request';
 import { adsFor, getAcademicStructure, getAds, getPhones, getSettings, getSocialLinks, t, whatsappHref } from '@/lib/cms';
@@ -71,8 +72,8 @@ export default async function LocaleLayout({
   if (!locales.includes(locale as 'en')) notFound();
   setRequestLocale(locale);
 
-  const [messages, settings, social, ads, academic] = await Promise.all([
-    getMessages(), getSettings(), getSocialLinks(), getAds(), getAcademicStructure(),
+  const [messages, settings, social, ads, academic, nav] = await Promise.all([
+    getMessages(), getSettings(), getSocialLinks(), getAds(), getAcademicStructure(), getTranslations('nav'),
   ]);
   const isRTL = locale === 'ar';
   const fr = locale === 'fr';
@@ -126,7 +127,7 @@ export default async function LocaleLayout({
         <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd).replace(/</g, '\\u003c') }} />
       </head>
       <body>
-        <a href="#main-content" className="skip-link">{fr ? 'Aller au contenu principal' : 'Skip to main content'}</a>
+        <a href="#main-content" className="skip-link" translate="no">{nav('skip')}</a>
         <NextIntlClientProvider messages={messages} locale={locale}>
           <div className="fixed top-0 inset-x-0 z-50">
             <AnnouncementBar ads={adsFor(ads, 'announcement_bar')} locale={locale} />
@@ -148,6 +149,7 @@ export default async function LocaleLayout({
           />
           <FloatingActions whatsapp={contact.whatsapp} social={social.filter(s => s.show_floating && s.platform !== 'whatsapp')} />
           <PopupAd ads={adsFor(ads, 'popup')} locale={locale} />
+          <AutoTranslate locale={locale} enabled={settings.auto_translate !== 'false'} />
         </NextIntlClientProvider>
       </body>
     </html>

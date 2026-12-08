@@ -2,7 +2,13 @@ import type { Metadata } from 'next';
 import { ExternalLink, FileText } from 'lucide-react';
 import ResearchPageClient from './ResearchPageClient';
 import CmsHero from '@/components/shared/CmsHero';
-import { getResearch } from '@/lib/cms';
+import { getPageData, getResearch } from '@/lib/cms';
+import { DEFAULT_INNOVATIONS, DEFAULT_PROJECTS, DEFAULT_RESEARCH_AREAS } from '@/data/research';
+
+const items = <T,>(v: unknown, d: T[]): T[] => {
+  const list = (v as { items?: unknown } | undefined)?.items;
+  return Array.isArray(list) && list.length ? (list as T[]) : d;
+};
 
 export const revalidate = 60;
 
@@ -17,14 +23,17 @@ const doiUrl = (d: string) => (!d ? '' : /^https?:/i.test(d) ? d : `https://doi.
 export default async function ResearchPage({ params }: { params: Promise<{ locale: string }> }) {
   const { locale } = await params;
   const fr = locale === 'fr';
-  const research = await getResearch();
+  const [research, page] = await Promise.all([getResearch(), getPageData('research')]);
 
   return (
     <>
       <CmsHero pageKey="research" locale={locale} fallbackImage="/images/2.jpg"
         fallbackTitle={fr ? 'Recherche & Innovation' : 'Research & Innovation'}
         fallbackSubtitle={fr ? 'Faire avancer la connaissance en Afrique Centrale' : 'Advancing Knowledge in Central Africa'} />
-      <ResearchPageClient locale={locale} />
+      <ResearchPageClient locale={locale}
+        areas={items(page.areas, DEFAULT_RESEARCH_AREAS)}
+        innovations={items(page.products, DEFAULT_INNOVATIONS)}
+        projects={items(page.projects, DEFAULT_PROJECTS)} />
       {research.length > 0 && (
         <section className="py-16 bg-white" aria-labelledby="pubs-heading">
           <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8">

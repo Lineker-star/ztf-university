@@ -107,3 +107,20 @@ html { scroll-padding-top: calc(5rem + var(--announce-h, 0px)); }
 .prose-cms table { width: 100%; border-collapse: collapse; margin: 1.5rem 0; font-size: 0.95rem; }
 .prose-cms th, .prose-cms td { border: 1px solid #E5E7EB; padding: 0.5rem 0.75rem; text-align: left; }
 .prose-cms th { background: #F9FAFB; }
+
+/* ── Mobile menu animations ───────────────────────────────────────────── */
+@keyframes fadeIn { from { opacity: 0 } to { opacity: 1 } }
+@keyframes slideIn { from { transform: translateX(100%) } to { transform: translateX(0) } }
+[dir='rtl'] .animate-\[slideIn_\.2s_ease-out\] { animation-name: slideInRtl; }
+@keyframes slideInRtl { from { transform: translateX(-100%) } to { transform: translateX(0) } }
+
+/* ── Automatic translation (Google Translate element) ─────────────────── */
+.goog-te-banner-frame, iframe.skiptranslate, .skiptranslate > iframe, #goog-gt-tt, .goog-te-balloon-frame,
+.goog-tooltip, .goog-te-spinner-pos, .VIpgJd-ZVi9od-ORHb-OEVmcd, .VIpgJd-ZVi9od-aZ2wEe-wOHMyf, #gt-el { display: none !important; }
+html.translated-ltr body, html.translated-rtl body, body { top: 0 !important; }
+.goog-text-highlight { background: none !important; box-shadow: none !important; }
+
+/* ── Responsive helpers ───────────────────────────────────────────────── */
+html { -webkit-text-size-adjust: 100%; }
+img, video, iframe { max-width: 100%; }
+.prose-cms table { display: block; overflow-x: auto; }

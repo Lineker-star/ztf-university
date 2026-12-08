@@ -39,14 +39,14 @@ export function ToastContainer() {
 
   if (!toasts.length) return null;
   return (
-    <div className="fixed bottom-6 right-6 z-[100] space-y-2">
+    <div className="fixed bottom-4 inset-x-4 sm:inset-x-auto sm:right-6 sm:bottom-6 z-[100] space-y-2" role="status" aria-live="polite">
       {toasts.map(t => {
         const Icon = ICONS[t.type];
         return (
-          <div key={t.id} className={`flex items-center gap-3 px-4 py-3 rounded-xl border shadow-lg text-sm font-semibold min-w-[280px] ${COLORS[t.type]}`}>
+          <div key={t.id} className={`flex items-center gap-3 px-4 py-3 rounded-xl border shadow-lg text-sm font-semibold sm:min-w-[280px] sm:max-w-md ${COLORS[t.type]}`}>
             <Icon className="w-4 h-4 flex-shrink-0" />
             <span className="flex-1">{t.message}</span>
-            <button onClick={() => setToasts(prev => prev.filter(x => x.id !== t.id))}>
+            <button type="button" aria-label="Dismiss" onClick={() => setToasts(prev => prev.filter(x => x.id !== t.id))}>
               <X className="w-3.5 h-3.5 opacity-60 hover:opacity-100" />
             </button>
           </div>

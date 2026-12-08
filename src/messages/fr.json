@@ -10,7 +10,23 @@
     "gallery": "Galerie",
     "blog": "Blog",
     "contact": "Contact",
-    "apply": "Postuler"
+    "apply": "Postuler",
+    "about_short": "À propos",
+    "media": "Médias",
+    "overview": "Vue d'ensemble",
+    "programs_fees": "Programmes & frais",
+    "vocational": "Formation professionnelle",
+    "open_menu": "Ouvrir le menu",
+    "close_menu": "Fermer le menu",
+    "main_nav": "Navigation principale",
+    "skip": "Aller au contenu principal",
+    "more": "Plus",
+    "language": "Langue",
+    "schools_short": "Écoles",
+    "faculty_short": "Enseignants",
+    "research_short": "Recherche",
+    "contact_us": "Nous contacter",
+    "follow_us": "Suivez-nous"
   },
   "hero": {
     "tagline": "Former les Innovateurs et Leaders Mondiaux pour un Impact Global",
@@ -36,7 +52,14 @@
     "vision_title": "Notre Vision",
     "vision": "Être la principale université chrétienne d'Afrique centrale, formant des diplômés qui allient valeurs bibliques, excellence professionnelle et engagement au service.",
     "values_title": "Nos Valeurs Fondamentales",
-    "values": ["Excellence", "Foi & Intégrité", "Innovation", "Service", "Communauté", "Persévérance"],
+    "values": [
+      "Excellence",
+      "Foi & Intégrité",
+      "Innovation",
+      "Service",
+      "Communauté",
+      "Persévérance"
+    ],
     "founder_title": "Notre Fondateur",
     "founder_bio": "Le Professeur Zacharias Tanee Fomum (1945–2009) était l'un des plus grands esprits académiques et dirigeants spirituels d'Afrique. Il a obtenu un B.Sc. mention très bien à Fourah Bay College (1969), un doctorat en chimie organique à l'Université de Makerere, Ouganda (à l'âge de 28 ans), et un Doctorat ès Sciences de l'Université de Durham, Grande-Bretagne (2005).",
     "history_title": "Notre Histoire",
@@ -54,15 +77,42 @@
     "view_programs": "Voir les Programmes",
     "programs_count": "Programmes",
     "school_list": {
-      "agri": { "name": "École des Sciences Agricoles & Biotechnologie", "desc": "Combine la science agricole moderne avec la biotechnologie pour relever les défis de la sécurité alimentaire en Afrique." },
-      "comm": { "name": "École de Communication", "desc": "Forme des communicateurs professionnels, journalistes et praticiens des médias pour les contextes africains et mondiaux." },
-      "eng": { "name": "École d'Ingénierie & Technologie Appliquée", "desc": "Prépare des ingénieurs et technologues pour piloter le développement industriel à travers l'Afrique." },
-      "health": { "name": "École des Sciences de la Santé", "desc": "Équipe les professionnels de santé de compétences cliniques et d'un cœur pour le service de santé communautaire." },
-      "econ": { "name": "École d'Économie, Finance & Gestion d'Entreprise", "desc": "Forme les futurs chefs d'entreprise et entrepreneurs ancrés dans l'éthique et les réalités économiques africaines." },
-      "law": { "name": "École de Droit & Sciences Politiques", "desc": "Développe des esprits juridiques et des penseurs politiques qui façonneront les systèmes de justice à travers l'Afrique." },
-      "hum": { "name": "École des Humanités & Sciences Sociales Appliquées", "desc": "Explore la culture humaine, la société et les défis sociaux à travers des méthodes interdisciplinaires." },
-      "vti_dev": { "name": "IFP ZTF pour le Développement Durable", "desc": "Formation professionnelle en agronomie, communication et technologie appliquée." },
-      "vti_hum": { "name": "IFP ZTF pour les Sciences Humaines", "desc": "Formation pratique en sciences de la santé, sciences économiques appliquées, droit et sciences politiques." }
+      "agri": {
+        "name": "École des Sciences Agricoles & Biotechnologie",
+        "desc": "Combine la science agricole moderne avec la biotechnologie pour relever les défis de la sécurité alimentaire en Afrique."
+      },
+      "comm": {
+        "name": "École de Communication",
+        "desc": "Forme des communicateurs professionnels, journalistes et praticiens des médias pour les contextes africains et mondiaux."
+      },
+      "eng": {
+        "name": "École d'Ingénierie & Technologie Appliquée",
+        "desc": "Prépare des ingénieurs et technologues pour piloter le développement industriel à travers l'Afrique."
+      },
+      "health": {
+        "name": "École des Sciences de la Santé",
+        "desc": "Équipe les professionnels de santé de compétences cliniques et d'un cœur pour le service de santé communautaire."
+      },
+      "econ": {
+        "name": "École d'Économie, Finance & Gestion d'Entreprise",
+        "desc": "Forme les futurs chefs d'entreprise et entrepreneurs ancrés dans l'éthique et les réalités économiques africaines."
+      },
+      "law": {
+        "name": "École de Droit & Sciences Politiques",
+        "desc": "Développe des esprits juridiques et des penseurs politiques qui façonneront les systèmes de justice à travers l'Afrique."
+      },
+      "hum": {
+        "name": "École des Humanités & Sciences Sociales Appliquées",
+        "desc": "Explore la culture humaine, la société et les défis sociaux à travers des méthodes interdisciplinaires."
+      },
+      "vti_dev": {
+        "name": "IFP ZTF pour le Développement Durable",
+        "desc": "Formation professionnelle en agronomie, communication et technologie appliquée."
+      },
+      "vti_hum": {
+        "name": "IFP ZTF pour les Sciences Humaines",
+        "desc": "Formation pratique en sciences de la santé, sciences économiques appliquées, droit et sciences politiques."
+      }
     }
   },
   "programs": {
@@ -112,7 +162,11 @@
     "published": "Publié",
     "founder_legacy": "Héritage de Recherche du Fondateur",
     "submit": "Soumettre une Recherche",
-    "stats": { "publications": "Publications", "researchers": "Chercheurs Actifs", "projects": "Projets de Recherche" }
+    "stats": {
+      "publications": "Publications",
+      "researchers": "Chercheurs Actifs",
+      "projects": "Projets de Recherche"
+    }
   },
   "admission": {
     "title": "Admission & Inscription",
@@ -292,10 +346,22 @@
   },
   "why_ztf": {
     "title": "Pourquoi Choisir l'Institut Universitaire ZTF ?",
-    "faith": { "title": "Apprentissage Intégré à la Foi", "desc": "Chaque discipline est enseignée à travers le prisme des valeurs chrétiennes et de la sagesse biblique." },
-    "excellence": { "title": "Excellence Académique", "desc": "Construit sur l'héritage du Prof. ZTF — l'excellence est dans notre ADN." },
-    "african": { "title": "Contexte Africain", "desc": "Nos programmes sont adaptés pour relever les défis et opportunités africains." },
-    "global": { "title": "Vision Mondiale", "desc": "Nous formons des diplômés qui pensent globalement et portent la sagesse africaine au monde." }
+    "faith": {
+      "title": "Apprentissage Intégré à la Foi",
+      "desc": "Chaque discipline est enseignée à travers le prisme des valeurs chrétiennes et de la sagesse biblique."
+    },
+    "excellence": {
+      "title": "Excellence Académique",
+      "desc": "Construit sur l'héritage du Prof. ZTF — l'excellence est dans notre ADN."
+    },
+    "african": {
+      "title": "Contexte Africain",
+      "desc": "Nos programmes sont adaptés pour relever les défis et opportunités africains."
+    },
+    "global": {
+      "title": "Vision Mondiale",
+      "desc": "Nous formons des diplômés qui pensent globalement et portent la sagesse africaine au monde."
+    }
   },
   "online": {
     "title": "Étudiez en Ligne Depuis N'importe Où",

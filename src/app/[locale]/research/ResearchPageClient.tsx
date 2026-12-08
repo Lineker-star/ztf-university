@@ -2,32 +2,25 @@
 import Link from 'next/link';
 import { ExternalLink, Leaf, Heart, Cpu, Users, Radio, BarChart3, Smartphone, Database, Stethoscope, Scale } from 'lucide-react';
 
-const RESEARCH_AREAS = [
-  { icon: Leaf,     color: 'bg-green-50 text-green-600',  en: 'Agricultural Sciences & Biotechnology', fr: 'Sciences Agricoles & Biotechnologie',       desc_en: 'Tropical crop improvement, food security, sustainable farming for Central Africa', desc_fr: 'Amélioration des cultures tropicales, sécurité alimentaire, agriculture durable' },
-  { icon: Heart,    color: 'bg-red-50 text-red-600',      en: 'Health Sciences & Medical Research',     fr: 'Sciences de la Santé & Recherche Médicale', desc_en: 'Tropical diseases, pharmaceutical research, community public health', desc_fr: 'Maladies tropicales, recherche pharmaceutique, santé publique communautaire' },
-  { icon: Cpu,      color: 'bg-orange-50 text-orange-600', en: 'Engineering & Technology Innovation',   fr: 'Ingénierie & Innovation Technologique',     desc_en: 'Renewable energy, software systems, infrastructure development', desc_fr: 'Énergie renouvelable, systèmes logiciels, développement des infrastructures' },
-  { icon: Scale,    color: 'bg-indigo-50 text-indigo-600', en: 'Social Sciences & Governance',          fr: 'Sciences Sociales & Gouvernance',           desc_en: 'African governance, conflict resolution, community development', desc_fr: 'Gouvernance africaine, résolution des conflits, développement communautaire' },
-  { icon: Radio,    color: 'bg-purple-50 text-purple-600', en: 'Communication & Media Studies',         fr: 'Communication & Études Médiatiques',        desc_en: 'Digital media in Africa, journalism, cross-cultural communication', desc_fr: 'Médias numériques en Afrique, journalisme, communication interculturelle' },
-  { icon: BarChart3,color: 'bg-teal-50 text-teal-600',    en: 'Economic Development',                   fr: 'Développement Économique',                  desc_en: 'African entrepreneurship, microfinance, development economics', desc_fr: 'Entrepreneuriat africain, microfinance, économie du développement' },
-];
+import type { Innovation, ResearchArea, ResearchProject } from '@/data/research';
 
-const INNOVATIONS = [
-  { name: 'Hepatoprep', subtitle_en: 'Liver Protection Formula', subtitle_fr: 'Formule de Protection Hépatique', desc_en: 'Formulated for the management of hepatitis and liver disorders. Available in tablets, capsules, and suspensions. Derived from tropical medicinal plant research at the ZTF Research Center.', desc_fr: 'Formulé pour la prise en charge de l\'hépatite et des troubles hépatiques. Disponible en comprimés, gélules et suspensions.', badge: 'Available', href: 'https://wcscience.site/innovations/hepatoprep' },
-  { name: 'Androprep', subtitle_en: "Men's Health Formula", subtitle_fr: 'Formule pour la Santé Masculine', desc_en: 'Addresses erectile dysfunction and male reproductive health. Developed from bioactive plant compounds identified through ZTF research.', desc_fr: 'Traite la dysfonction érectile et la santé reproductive masculine. Développé à partir de composés végétaux bioactifs.', badge: 'Available', href: 'https://wcscience.site/innovations/androprep' },
-  { name: 'Menoprep', subtitle_en: 'Phytoestrogenic Formula for Women', subtitle_fr: 'Formule Phytœstrogénique pour Femmes', desc_en: 'Manages menopausal discomfort including hot flashes, mood changes, and hormonal imbalance. Based on Prof. Njamen\'s groundbreaking research on estrogenic medicinal plants.', desc_fr: 'Gère l\'inconfort ménopausique y compris les bouffées de chaleur et le déséquilibre hormonal.', badge: 'Available', href: 'https://wcscience.site/innovations/menoprep' },
-  { name: 'Tumoprep', subtitle_en: 'Cancer Chemopreventive Formula', subtitle_fr: 'Formule Chimiopréventive Anticancéreuse', desc_en: 'Targets hormone-dependent cancers including breast and prostate cancer. Under active investigation at the ZTF Research Center.', desc_fr: 'Cible les cancers hormono-dépendants dont le cancer du sein et de la prostate. Sous investigation active.', badge: 'Available', href: 'https://wcscience.site/innovations/tumoprep' },
-  { name: 'Gastroprep', subtitle_en: 'Gastric Protection Formula', subtitle_fr: 'Formule de Protection Gastrique', desc_en: 'Manages gastritis and gastric ulcers. Derived from Cameroonian medicinal plants with proven gastroprotective activity.', desc_fr: 'Gère la gastrite et les ulcères gastriques. Dérivé de plantes médicinales camerounaises à activité gastroprotectrice prouvée.', badge: 'Available', href: 'https://wcscience.site/innovations/gastroprep' },
-  { name: 'Anti-Vitiligo Ointment', subtitle_en: 'Topical Depigmentation Treatment', subtitle_fr: 'Traitement Topique de Dépigmentation', desc_en: 'Topical ointment for the management of vitiligo. Formulated from natural plant extracts researched at the ZTF Research Center.', desc_fr: 'Pommade topique pour la prise en charge du vitiligo. Formulée à partir d\'extraits végétaux naturels.', badge: 'Available', href: 'https://wcscience.site/innovations/anti-vitiligo-ointment' },
-];
+const ICONS: Record<string, { Icon: typeof Leaf; color: string }> = {
+  leaf: { Icon: Leaf, color: 'bg-green-50 text-green-600' },
+  heart: { Icon: Heart, color: 'bg-red-50 text-red-600' },
+  cpu: { Icon: Cpu, color: 'bg-orange-50 text-orange-600' },
+  scale: { Icon: Scale, color: 'bg-indigo-50 text-indigo-600' },
+  radio: { Icon: Radio, color: 'bg-purple-50 text-purple-600' },
+  barchart3: { Icon: BarChart3, color: 'bg-teal-50 text-teal-600' },
+  smartphone: { Icon: Smartphone, color: 'bg-green-50 text-green-600' },
+  database: { Icon: Database, color: 'bg-purple-50 text-purple-600' },
+  stethoscope: { Icon: Stethoscope, color: 'bg-red-50 text-red-600' },
+  users: { Icon: Users, color: 'bg-blue-50 text-blue-600' },
+};
+const iconOf = (k: string) => ICONS[k] || ICONS.leaf;
 
-const INNOVATION_PROJECTS = [
-  { icon: Smartphone, color: 'bg-green-50 text-green-600', title_en: 'Digital Agriculture Platform', title_fr: 'Plateforme Numérique d\'Agriculture', status: 'In Development', status_fr: 'En Développement', team_en: 'Agronomy & Engineering', team_fr: 'Agronomie & Ingénierie', desc_en: 'A mobile-first platform connecting Cameroonian farmers with markets, weather data, and agronomic advice.', desc_fr: 'Plateforme mobile connectant les agriculteurs camerounais avec les marchés et les conseils agronomiques.', statusColor: 'bg-yellow-100 text-yellow-700' },
-  { icon: Database, color: 'bg-purple-50 text-purple-600', title_en: 'Tropical Medicinal Plants Database', title_fr: 'Base de Données des Plantes Médicinales', status: 'Active', status_fr: 'Actif', team_en: 'Health Sciences & HIHS', team_fr: 'Sciences de la Santé & ISSS', desc_en: 'Documenting 200+ plant species from the East Region of Cameroon.', desc_fr: 'Documentation de plus de 200 espèces végétales de la Région de l\'Est.', statusColor: 'bg-green-100 text-green-700' },
-  { icon: Stethoscope, color: 'bg-red-50 text-red-600', title_en: 'ZTF Community Health Initiative', title_fr: 'Initiative de Santé Communautaire ZTF', status: 'Active', status_fr: 'Actif', team_en: 'SHP / EMS', team_fr: 'EMS', desc_en: 'Free community health screenings in Bertoua and surrounding villages.', desc_fr: 'Dépistages gratuits à Bertoua et dans les villages environnants.', statusColor: 'bg-green-100 text-green-700' },
-  { icon: Scale, color: 'bg-indigo-50 text-indigo-600', title_en: 'East Cameroon Legal Aid Clinic', title_fr: 'Clinique d\'Aide Juridique de l\'Est', status: 'Active', status_fr: 'Actif', team_en: 'School of Legal Professions', team_fr: 'École des Métiers du Droit', desc_en: 'Pro-bono legal assistance to underserved communities in the East Region.', desc_fr: 'Assistance juridique bénévole aux communautés défavorisées de la Région de l\'Est.', statusColor: 'bg-green-100 text-green-700' },
-];
-
-export default function ResearchPageClient({ locale }: { locale: string }) {
+export default function ResearchPageClient({ locale, areas, innovations, projects }: {
+  locale: string; areas: ResearchArea[]; innovations: Innovation[]; projects: ResearchProject[];
+}) {
   const isFr = locale === 'fr';
 
   return (
@@ -130,12 +123,12 @@ export default function ResearchPageClient({ locale }: { locale: string }) {
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5 mb-8">
-            {INNOVATIONS.map(prod => (
-              <div key={prod.name} className="bg-white rounded-2xl border-l-4 border-[#C9A84C] shadow-sm hover:shadow-lg transition-all p-5 flex flex-col">
+            {innovations.map(prod => (
+              <div key={prod.name} className="bg-white rounded-2xl border-s-4 border-[#C9A84C] shadow-sm hover:shadow-lg transition-all p-5 flex flex-col">
                 <div className="flex items-start justify-between mb-2">
                   <h3 className="font-bold text-[#0A1628] font-heading text-xl">{prod.name}</h3>
                   <span className="text-xs bg-green-100 text-green-700 font-bold px-2 py-0.5 rounded-full flex-shrink-0 ml-2">
-                    {isFr ? 'Disponible' : prod.badge}
+                    {isFr ? 'Disponible' : 'Available'}
                   </span>
                 </div>
                 <p className="text-[#C9A84C] font-semibold text-sm mb-3">
@@ -168,14 +161,14 @@ export default function ResearchPageClient({ locale }: { locale: string }) {
             {isFr ? 'Domaines de Recherche' : 'Research Areas'}
           </h2>
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
-            {RESEARCH_AREAS.map(area => {
-              const Icon = area.icon;
+            {areas.map(area => {
+              const { Icon, color } = iconOf(area.icon);
               return (
-                <div key={area.en} className="bg-white rounded-2xl p-6 border border-gray-100 shadow-sm hover:shadow-lg hover:-translate-y-1 transition-all">
-                  <div className={`w-12 h-12 ${area.color} rounded-xl flex items-center justify-center mb-4`}>
+                <div key={area.title_en} className="bg-white rounded-2xl p-6 border border-gray-100 shadow-sm hover:shadow-lg hover:-translate-y-1 transition-all">
+                  <div className={`w-12 h-12 ${color} rounded-xl flex items-center justify-center mb-4`}>
                     <Icon className="w-6 h-6" />
                   </div>
-                  <h3 className="font-bold text-[#0A1628] font-heading mb-2">{isFr ? area.fr : area.en}</h3>
+                  <h3 className="font-bold text-[#0A1628] font-heading mb-2">{isFr ? area.title_fr : area.title_en}</h3>
                   <p className="text-gray-500 text-sm">{isFr ? area.desc_fr : area.desc_en}</p>
                 </div>
               );
@@ -191,11 +184,11 @@ export default function ResearchPageClient({ locale }: { locale: string }) {
             {isFr ? "Projets d'Innovation" : 'Innovation Projects'}
           </h2>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
-            {INNOVATION_PROJECTS.map(proj => {
-              const Icon = proj.icon;
+            {projects.map(proj => {
+              const { Icon, color } = iconOf(proj.icon);
               return (
                 <div key={proj.title_en} className="bg-white rounded-2xl border border-gray-100 shadow-sm p-5 flex gap-4">
-                  <div className={`w-12 h-12 ${proj.color} rounded-xl flex items-center justify-center flex-shrink-0`}>
+                  <div className={`w-12 h-12 ${color} rounded-xl flex items-center justify-center flex-shrink-0`}>
                     <Icon className="w-6 h-6" />
                   </div>
                   <div>
@@ -203,7 +196,7 @@ export default function ResearchPageClient({ locale }: { locale: string }) {
                       <h3 className="font-bold text-[#0A1628] font-heading text-sm">{isFr ? proj.title_fr : proj.title_en}</h3>
                     </div>
                     <div className="flex gap-2 mb-2">
-                      <span className={`text-xs font-bold px-2 py-0.5 rounded-full ${proj.statusColor}`}>{isFr ? proj.status_fr : proj.status}</span>
+                      <span className={`text-xs font-bold px-2 py-0.5 rounded-full ${proj.active ? 'bg-green-100 text-green-700' : 'bg-yellow-100 text-yellow-700'}`}>{isFr ? proj.status_fr : proj.status_en}</span>
                       <span className="text-xs bg-gray-100 text-gray-600 px-2 py-0.5 rounded-full">{isFr ? proj.team_fr : proj.team_en}</span>
                     </div>
                     <p className="text-gray-500 text-sm">{isFr ? proj.desc_fr : proj.desc_en}</p>

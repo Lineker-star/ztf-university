@@ -6,7 +6,7 @@ import { useRouter, usePathname } from 'next/navigation';
 import {
   Menu, X, LogOut, ChevronRight, LayoutDashboard, Home, Settings, ImageIcon, Info, Building2, Users, FlaskConical,
   ClipboardList, Images, FileText, PlaySquare, Megaphone, Mail, ShieldCheck, Share2, BadgeDollarSign, Handshake,
-  History, Rocket, ExternalLink, Loader2, Scale, type LucideIcon,
+  History, Rocket, ExternalLink, Loader2, Scale, Languages, LayoutList, type LucideIcon,
 } from 'lucide-react';
 import { ToastContainer, showToast } from '@/components/admin/Toast';
 import { publishSite } from '@/lib/admin/publish';
@@ -35,6 +35,7 @@ const NAV: NavGroup[] = [
       { label: 'Home Page', href: `${B}/home`, icon: Home },
       { label: 'Hero Banners', href: `${B}/hero`, icon: ImageIcon },
       { label: 'About Page', href: `${B}/about`, icon: Info },
+      { label: 'Page Content', href: `${B}/page-content`, icon: LayoutList },
       { label: 'Blog & News', href: `${B}/blog`, icon: FileText },
       { label: 'Gallery', href: `${B}/gallery`, icon: Images },
       { label: 'Media Library', href: `${B}/media`, icon: PlaySquare },
@@ -51,6 +52,7 @@ const NAV: NavGroup[] = [
   {
     title: 'System', items: [
       { label: 'Site Settings', href: `${B}/settings`, icon: Settings },
+      { label: 'Site Text & Translations', href: `${B}/translations`, icon: Languages },
       { label: 'Legal Pages', href: `${B}/legal`, icon: Scale },
       { label: 'Admin Users', href: `${B}/users`, icon: ShieldCheck, superOnly: true },
       { label: 'Activity Log', href: `${B}/activity`, icon: History },

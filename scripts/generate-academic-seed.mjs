@@ -86,9 +86,10 @@ const seedPath = join(root, 'supabase/migrations/003_seed_academic_structure.sql
 writeFileSync(seedPath, lines.join('\n'));
 
 const m2 = readFileSync(join(root, 'supabase/migrations/002_cms_platform_upgrade.sql'), 'utf8');
+const m4 = readFileSync(join(root, 'supabase/migrations/004_site_translations.sql'), 'utf8');
 writeFileSync(
   join(root, 'supabase/RUN_IN_SQL_EDITOR.sql'),
-  `-- Paste this whole file into Supabase Dashboard → SQL Editor → New query, then click "Run".\n-- It is safe to run more than once.\n\n${m2}\n\n${lines.join('\n')}`,
+  `-- Paste this whole file into Supabase Dashboard → SQL Editor → New query, then click "Run".\n-- It is safe to run more than once.\n\n${m2}\n\n${lines.join('\n')}\n\n${m4}`,
 );
 
 console.log(`Wrote ${seedPath}`);
