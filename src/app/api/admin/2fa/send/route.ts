@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { getAdminSession } from '@/lib/auth/admin';
 import { CODE_TTL_MIN, issueCode, maskEmail } from '@/lib/auth/mfa';
-import { emailLayout, sendEmail } from '@/lib/email';
+import { emailConfigured, emailLayout, sendEmail } from '@/lib/email';
 import { isSameOrigin } from '@/lib/security';
 
 /** POST — email a 6-digit sign-in code to the signed-in admin. */
@@ -10,8 +10,8 @@ export async function POST(req: NextRequest) {
   const session = await getAdminSession({ requireMfa: false });
   if (!session || !session.sessionId) return NextResponse.json({ error: 'Sign in with your password first.' }, { status: 401 });
   if (session.mfaVerified) return NextResponse.json({ verified: true });
-  if (!process.env.RESEND_API_KEY) {
-    return NextResponse.json({ error: 'Email sending is not configured (RESEND_API_KEY), so the sign-in code cannot be sent. Ask the site owner to set it in Vercel.' }, { status: 503 });
+  if (!emailConfigured()) {
+    return NextResponse.json({ error: 'Email sending is not configured (SMTP_* or RESEND_API_KEY), so the sign-in code cannot be sent. Ask the site owner to set it in Vercel.' }, { status: 503 });
   }
 
   const issued = await issueCode(session.sessionId, session.email);

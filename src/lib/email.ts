@@ -1,16 +1,44 @@
 import { escapeHtml } from '@/lib/security';
 
 /**
- * Transactional email via Resend. Configure on Vercel:
- *   RESEND_API_KEY   — required to send anything
- *   EMAIL_FROM       — verified sender, e.g. "ZTF University Institute <noreply@ztfuniversity.com>"
+ * Transactional email. Two providers, configured in Vercel:
+ *   SMTP (preferred when set) — any mailbox, e.g. Hostinger or Gmail:
+ *     SMTP_HOST, SMTP_PORT (465 = SSL, 587 = STARTTLS), SMTP_USER, SMTP_PASS
+ *   Resend — RESEND_API_KEY
+ *   EMAIL_FROM         — sender; with SMTP it must be the SMTP mailbox (or an alias of it)
  *   ADMIN_NOTIFY_EMAIL — where new contact messages / applications are announced
- * Without RESEND_API_KEY every send is skipped (data is still saved).
+ * With neither provider configured every send is skipped (data is still saved).
  */
 export const EMAIL_FROM = process.env.EMAIL_FROM || 'ZTF University Institute <noreply@ztfuniversity.com>';
 export const ADMIN_NOTIFY_EMAIL = process.env.ADMIN_NOTIFY_EMAIL || 'info@ztfuniversity.com';
 
 export interface SendResult { sent: boolean; skipped?: boolean; error?: string }
+
+const smtpConfigured = () => Boolean(process.env.SMTP_HOST && process.env.SMTP_USER && process.env.SMTP_PASS);
+
+/** True when at least one email provider is configured. */
+export const emailConfigured = () => smtpConfigured() || Boolean(process.env.RESEND_API_KEY);
+
+async function sendViaSmtp(opts: { to: string[]; subject: string; html: string; replyTo?: string }): Promise<SendResult> {
+  try {
+    const nodemailer = await import('nodemailer');
+    const port = Number(process.env.SMTP_PORT || 465);
+    const transport = nodemailer.createTransport({
+      host: process.env.SMTP_HOST,
+      port,
+      secure: port === 465,
+      auth: { user: process.env.SMTP_USER, pass: process.env.SMTP_PASS },
+      connectionTimeout: 10_000,
+      greetingTimeout: 10_000,
+      socketTimeout: 15_000,
+    });
+    const from = process.env.EMAIL_FROM || `ZTF University Institute <${process.env.SMTP_USER}>`;
+    await transport.sendMail({ from, to: opts.to, subject: opts.subject, html: opts.html, replyTo: opts.replyTo });
+    return { sent: true };
+  } catch (e) {
+    return { sent: false, error: e instanceof Error ? e.message : 'SMTP send failed' };
+  }
+}
 
 export async function sendEmail(opts: {
   to: string | string[];
@@ -18,6 +46,12 @@ export async function sendEmail(opts: {
   html: string;
   replyTo?: string;
 }): Promise<SendResult> {
+  const to = Array.isArray(opts.to) ? opts.to : [opts.to];
+  if (smtpConfigured()) {
+    const r = await sendViaSmtp({ ...opts, to });
+    if (r.sent || !process.env.RESEND_API_KEY) return r;
+    // SMTP failed but Resend is configured: try it as a fallback.
+  }
   if (!process.env.RESEND_API_KEY) return { sent: false, skipped: true };
   try {
     const { Resend } = await import('resend');

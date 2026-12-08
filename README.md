@@ -17,7 +17,8 @@ pnpm dev                     # http://localhost:3000
 | `NEXT_PUBLIC_SUPABASE_URL` | yes | Supabase project URL |
 | `NEXT_PUBLIC_SUPABASE_ANON_KEY` | yes | Public anon key (RLS applies) |
 | `SUPABASE_SERVICE_ROLE_KEY` | yes (server only) | Admin APIs: sessions, users, signed document URLs |
-| `RESEND_API_KEY` | for email | Contact replies and application status emails |
+| `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS` | for email (preferred) | Any mailbox, e.g. Hostinger `smtp.hostinger.com` / 465 |
+| `RESEND_API_KEY` | for email (alternative) | Resend; used when SMTP is not set, or as a fallback |
 | `EMAIL_FROM` | for email | Sender, e.g. `IU-ZTF <admissions@yourdomain>` |
 | `ADMIN_NOTIFY_EMAIL` | for email | Inbox notified of new applications and messages |
 | `NEXT_PUBLIC_SITE_URL` | optional | Canonical URL used by the sitemap and emails |
