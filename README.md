@@ -21,6 +21,8 @@ pnpm dev                     # http://localhost:3000
 | `EMAIL_FROM` | for email | Sender, e.g. `IU-ZTF <admissions@yourdomain>` |
 | `ADMIN_NOTIFY_EMAIL` | for email | Inbox notified of new applications and messages |
 | `NEXT_PUBLIC_SITE_URL` | optional | Canonical URL used by the sitemap and emails |
+| `ADMIN_ENTRY_PATH` | optional | Secret admin entry path (alternative to the DB setting) |
+| `ADMIN_2FA_SECRET` | optional | Extra secret for sign-in codes and the entry cookie (defaults to the service-role key) |
 
 Never commit real keys. Set them in Vercel → Project → Settings → Environment Variables.
 
@@ -34,7 +36,7 @@ To regenerate the academic seed after editing `scripts/generate-academic-seed.mj
 
 ## Admin CMS (`/iuztf-management`)
 
-Only active users in `admin_users` can sign in. Each save republishes the public site within seconds; the **Publish** button forces an immediate refresh.
+Only active users in `admin_users` can sign in. Sign-in is two-step: password, then a 6-digit code emailed to the admin (requires `RESEND_API_KEY`); the database's `is_admin()` also requires the verified session. The portal is reachable only after visiting the secret entry link `https://<site>/<entry path>`, where the entry path is set in Vercel (`ADMIN_ENTRY_PATH`) or in the private table `admin_private_settings` (key `admin_entry_path`). It is never stored in this repository; without it every admin page returns 404. Each save republishes the public site within seconds; the **Publish** button forces an immediate refresh.
 
 - **Overview**: KPIs, items needing attention, latest applications and messages.
 - **Admissions**: Applications (status changes, private documents through signed links, bilingual email notifications) and Messages (reply by email).

@@ -3,7 +3,7 @@ import { useState, useEffect, Suspense } from 'react';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import Image from 'next/image';
-import { Eye, EyeOff, Lock, Mail, ShieldAlert, Loader2, LogIn } from 'lucide-react';
+import { Eye, EyeOff, Lock, Mail, ShieldAlert, Loader2, LogIn, ShieldCheck, RotateCw, ArrowLeft } from 'lucide-react';
 
 const MAX_ATTEMPTS = 5;
 const LOCKOUT_MS = 15 * 60 * 1000;
@@ -20,13 +20,56 @@ function LoginForm() {
   const [password, setPassword] = useState('');
   const [show, setShow] = useState(false);
   const [loading, setLoading] = useState(false);
-  const [error, setError] = useState('');
+  const [error, setError] = useState(() => params.get('error') === 'not_authorized' ? 'This account is not authorised to access the management portal.' : '');
   const [lockedFor, setLockedFor] = useState(0);
+  const [step, setStep] = useState<'password' | 'code'>('password');
+  const [code, setCode] = useState('');
+  const [sentTo, setSentTo] = useState('');
+  const [info, setInfo] = useState('');
+  const [sending, setSending] = useState(false);
 
+
+  // A password sign-in waiting for its email code (e.g. page reload) → go straight to the code step.
   useEffect(() => {
-    if (params.get('error') === 'not_authorized') setError('This account is not authorised to access the management portal.');
-    if (params.get('reset') === 'done') setError('');
-  }, [params]);
+    fetch('/api/admin/2fa/status', { cache: 'no-store' }).then(r => r.json()).then(j => {
+      if (j.signedIn && j.verified) { router.replace('/iuztf-management'); return; }
+      if (j.signedIn && !j.verified) { setSentTo(j.to || ''); setStep('code'); }
+    }).catch(() => {});
+  }, [router]);
+
+  const sendCode = async () => {
+    setSending(true); setError(''); setInfo('');
+    try {
+      const res = await fetch('/api/admin/2fa/send', { method: 'POST' });
+      const j = await res.json().catch(() => ({}));
+      if (j.verified) { router.replace('/iuztf-management'); router.refresh(); return; }
+      if (!res.ok) { setError(j.error || 'Could not send the code.'); return; }
+      setSentTo(j.to || sentTo);
+      setInfo(`We emailed a 6-digit code to ${j.to}. It expires in ${j.ttlMinutes} minutes.`);
+    } catch { setError('Network error. Please try again.'); }
+    finally { setSending(false); }
+  };
+
+  const verify = async (e: React.FormEvent) => {
+    e.preventDefault();
+    const clean = code.replace(/D/g, '');
+    if (clean.length !== 6) { setError('Enter the 6-digit code from the email.'); return; }
+    setLoading(true); setError('');
+    try {
+      const res = await fetch('/api/admin/2fa/verify', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ code: clean }) });
+      const j = await res.json().catch(() => ({}));
+      if (!res.ok) { setError(j.error || 'Incorrect code.'); return; }
+      localStorage.removeItem(STORAGE_KEY);
+      router.replace('/iuztf-management');
+      router.refresh();
+    } catch { setError('Network error. Please try again.'); }
+    finally { setLoading(false); }
+  };
+
+  const restart = async () => {
+    try { const { createClientClient } = await import('@/lib/supabase/client'); await createClientClient().auth.signOut(); } catch { /* ignore */ }
+    setStep('password'); setCode(''); setInfo(''); setError(''); setPassword('');
+  };
 
   useEffect(() => {
     const check = () => {
@@ -67,14 +110,51 @@ function LoginForm() {
         return;
       }
       localStorage.removeItem(STORAGE_KEY);
-      router.replace('/iuztf-management');
-      router.refresh();
+      // Step 2: email code.
+      setStep('code');
+      setLoading(false);
+      await sendCode();
+      return;
     } catch {
       setError('Network error. Please try again.');
     } finally {
       setLoading(false);
     }
   };
+
+  if (step === 'code') {
+    return (
+      <form onSubmit={verify} className="space-y-5" noValidate>
+        <div className="flex gap-3 items-start">
+          <ShieldCheck className="w-6 h-6 text-[#C9A84C] flex-shrink-0" aria-hidden="true" />
+          <div>
+            <h2 className="text-white font-semibold">Check your email</h2>
+            <p className="text-gray-400 text-sm mt-1">Enter the 6-digit sign-in code{sentTo ? <> sent to <span className="text-gray-200">{sentTo}</span></> : ''}.</p>
+          </div>
+        </div>
+        <div>
+          <label htmlFor="code" className="block text-xs font-semibold text-gray-300 mb-1.5 uppercase tracking-wider">Sign-in code</label>
+          <input id="code" inputMode="numeric" autoComplete="one-time-code" pattern="[0-9]*" maxLength={7} autoFocus
+            value={code} onChange={e => setCode(e.target.value.replace(/[^0-9 ]/g, ''))}
+            className="w-full bg-[#0A1628] border border-white/15 rounded-xl px-4 py-3 text-white text-2xl tracking-[0.5em] text-center font-mono focus:border-[#C9A84C] outline-none"
+            placeholder="••••••" />
+        </div>
+        {info && <p role="status" className="text-emerald-300 text-sm">{info}</p>}
+        {error && <p role="alert" className="text-red-400 text-sm">{error}</p>}
+        <button type="submit" disabled={loading}
+          className="w-full flex items-center justify-center gap-2 bg-[#C9A84C] text-[#0A1628] font-bold py-3 rounded-xl hover:bg-[#E8C96A] transition disabled:opacity-50">
+          {loading ? <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" /> : <ShieldCheck className="w-4 h-4" aria-hidden="true" />}
+          {loading ? 'Verifying…' : 'Verify and continue'}
+        </button>
+        <div className="flex items-center justify-between text-sm">
+          <button type="button" onClick={restart} className="inline-flex items-center gap-1 text-gray-400 hover:text-white"><ArrowLeft className="w-4 h-4" aria-hidden="true" /> Use another account</button>
+          <button type="button" onClick={sendCode} disabled={sending} className="inline-flex items-center gap-1 text-[#C9A84C] hover:text-white disabled:opacity-50">
+            <RotateCw className={`w-4 h-4 ${sending ? 'animate-spin' : ''}`} aria-hidden="true" /> {sentTo && info ? 'Resend code' : 'Send code'}
+          </button>
+        </div>
+      </form>
+    );
+  }
 
   return (
     <form onSubmit={submit} className="space-y-5" noValidate>

@@ -45,13 +45,17 @@ export async function generateMetadata({ params }: { params: Promise<{ locale: s
       images: s.og_image_url ? [{ url: s.og_image_url }] : undefined,
     },
     twitter: { card: 'summary_large_image', title, description },
+    // Favicon = the university seal (generated from /images/logo.png). Admin may override via Site Settings → favicon_url.
     icons: {
-      icon: [
-        { url: s.favicon_url || '/favicon.png', type: 'image/png', sizes: '32x32' },
-        { url: '/images/logo.png', type: 'image/png', sizes: '192x192' },
-      ],
-      apple: [{ url: '/apple-touch-icon.png', sizes: '180x180' }],
-      shortcut: s.favicon_url || '/favicon.png',
+      icon: s.favicon_url
+        ? [{ url: s.favicon_url }]
+        : [
+            { url: '/favicon.ico?v=2', sizes: '48x48' },
+            { url: '/favicon.png?v=2', type: 'image/png', sizes: '48x48' },
+            { url: '/icon-192.png?v=2', type: 'image/png', sizes: '192x192' },
+          ],
+      apple: [{ url: '/apple-touch-icon.png?v=2', sizes: '180x180' }],
+      shortcut: s.favicon_url || '/favicon.ico?v=2',
     },
     manifest: '/site.webmanifest',
   };

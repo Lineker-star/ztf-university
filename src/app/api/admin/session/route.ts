@@ -16,7 +16,8 @@ export async function GET() {
  * otherwise records last_login.
  */
 export async function POST() {
-  const session = await getAdminSession();
+  // Password step only — the email code is verified separately (/api/admin/2fa/verify).
+  const session = await getAdminSession({ requireMfa: false });
   if (!session) {
     try {
       const supabase = await createServerClient();
