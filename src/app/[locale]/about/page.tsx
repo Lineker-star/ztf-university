@@ -1,3 +1,4 @@
+import { getL } from '@/lib/i18n/getL';
 import type { Metadata } from 'next';
 import CmsHero from '@/components/shared/CmsHero';
 import { getPageData } from '@/lib/cms';
@@ -34,12 +35,13 @@ const TIMELINE = [
 export default async function AboutPage({ params }: { params: Promise<{ locale: string }> }) {
   const { locale } = await params;
   const isFr = locale === 'fr';
+  const L = await getL(locale);
 
   const page = await getPageData('about');
   const ident = (page.identity || {}) as Record<string, string>;
   const mission = (page.mission || {}) as Record<string, string>;
   const pick = (o: Record<string, string>, k: string) => (isFr ? o[`${k}_fr`] : o[`${k}_en`]) || o[`${k}_en`] || '';
-  const uniName = pick(ident, 'university_name') || (isFr ? 'Institut Universitaire ZTF (IU-ZTF)' : 'ZTF University Institute (ZTF-UI)');
+  const uniName = pick(ident, 'university_name') || (L('ZTF University Institute (ZTF-UI)', 'Institut Universitaire ZTF (IU-ZTF)'));
   const missionText = pick(mission, 'mission');
   const visionText = pick(mission, 'vision');
   const historyText = pick((page.history || {}) as Record<string, string>, 'history');
@@ -47,7 +49,7 @@ export default async function AboutPage({ params }: { params: Promise<{ locale: 
   return (
     <>
       <CmsHero pageKey="about" locale={locale} fallbackImage="/images/2.jpg" fallbackTitle={uniName}
-        fallbackSubtitle={isFr ? 'Une université chrétienne à intégration de foi à Bertoua, Cameroun' : 'A faith-integrated Christian university in Bertoua, Cameroon'} />
+        fallbackSubtitle={L('A faith-integrated Christian university in Bertoua, Cameroon', 'Une université chrétienne à intégration de foi à Bertoua, Cameroun')} />
 
       {/* Mission & Vision */}
       <section className="py-16 bg-white">
@@ -57,22 +59,18 @@ export default async function AboutPage({ params }: { params: Promise<{ locale: 
               <div className="w-12 h-12 bg-[#C9A84C] rounded-xl flex items-center justify-center mb-5">
                 <Star className="w-6 h-6 text-[#0A1628]" aria-hidden="true" />
               </div>
-              <h2 className="text-2xl font-bold font-heading text-[#C9A84C] mb-3">{isFr ? 'Notre Mission' : 'Our Mission'}</h2>
+              <h2 className="text-2xl font-bold font-heading text-[#C9A84C] mb-3">{L('Our Mission', 'Notre Mission')}</h2>
               <p className="text-gray-300 leading-relaxed">
-                {missionText || (isFr
-                  ? 'Offrir une éducation académiquement excellente et intégrée à la foi, qui habilite les étudiants à devenir des leaders innovants au service de Dieu, de l\'Afrique et du monde.'
-                  : 'To provide faith-integrated, academically excellent education that empowers students to become innovative leaders who serve God, Africa, and the world.')}
+                {missionText || (L('To provide faith-integrated, academically excellent education that empowers students to become innovative leaders who serve God, Africa, and the world.', 'Offrir une éducation académiquement excellente et intégrée à la foi, qui habilite les étudiants à devenir des leaders innovants au service de Dieu, de l\'Afrique et du monde.'))}
               </p>
             </div>
             <div className="bg-[#C9A84C] rounded-2xl p-8">
               <div className="w-12 h-12 bg-[#0A1628] rounded-xl flex items-center justify-center mb-5">
                 <Globe className="w-6 h-6 text-[#C9A84C]" aria-hidden="true" />
               </div>
-              <h2 className="text-2xl font-bold font-heading text-[#0A1628] mb-3">{isFr ? 'Notre Vision' : 'Our Vision'}</h2>
+              <h2 className="text-2xl font-bold font-heading text-[#0A1628] mb-3">{L('Our Vision', 'Notre Vision')}</h2>
               <p className="text-[#0A1628]/80 leading-relaxed">
-                {visionText || (isFr
-                  ? 'Être la principale université chrétienne d\'Afrique Centrale, formant des diplômés qui allient valeurs bibliques, excellence professionnelle et engagement au service.'
-                  : 'To be the leading Christian university in Central Africa, producing graduates who combine biblical values, professional excellence, and a heart for service.')}
+                {visionText || (L('To be the leading Christian university in Central Africa, producing graduates who combine biblical values, professional excellence, and a heart for service.', 'Être la principale université chrétienne d\'Afrique Centrale, formant des diplômés qui allient valeurs bibliques, excellence professionnelle et engagement au service.'))}
               </p>
             </div>
           </div>
@@ -83,7 +81,7 @@ export default async function AboutPage({ params }: { params: Promise<{ locale: 
       <section className="py-12 bg-gray-50">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <h2 className="text-2xl font-bold text-[#0A1628] font-heading mb-8 text-center">
-            {isFr ? 'Structure de l\'Université' : 'University Structure'}
+            {L('University Structure', 'Structure de l\'Université')}
           </h2>
           <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-4">
             {[
@@ -96,7 +94,7 @@ export default async function AboutPage({ params }: { params: Promise<{ locale: 
             ].map(item => (
               <div key={item.en} className="text-center bg-white rounded-2xl p-5 border border-gray-100 shadow-sm">
                 <div className="text-3xl font-bold text-[#C9A84C] font-heading">{item.num}</div>
-                <div className="text-xs text-gray-500 mt-1">{isFr ? item.fr : item.en}</div>
+                <div className="text-xs text-gray-500 mt-1">{L(item.en, item.fr)}</div>
               </div>
             ))}
           </div>
@@ -107,7 +105,7 @@ export default async function AboutPage({ params }: { params: Promise<{ locale: 
       <section className="py-16 bg-white">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <h2 className="text-2xl font-bold text-[#0A1628] font-heading mb-8 text-center">
-            {isFr ? 'Nos Valeurs Fondamentales' : 'Our Core Values'}
+            {L('Our Core Values', 'Nos Valeurs Fondamentales')}
           </h2>
           <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-5">
             {VALUES.map(v => {
@@ -117,7 +115,7 @@ export default async function AboutPage({ params }: { params: Promise<{ locale: 
                   <div className="w-12 h-12 bg-[#C9A84C]/10 rounded-xl flex items-center justify-center mx-auto mb-3">
                     <Icon className="w-6 h-6 text-[#C9A84C]" aria-hidden="true" />
                   </div>
-                  <p className="font-bold text-[#0A1628] text-sm font-heading">{isFr ? v.fr : v.en}</p>
+                  <p className="font-bold text-[#0A1628] text-sm font-heading">{L(v.en, v.fr)}</p>
                 </div>
               );
             })}
@@ -129,7 +127,7 @@ export default async function AboutPage({ params }: { params: Promise<{ locale: 
       <section className="py-16 bg-gray-50">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <h2 className="text-3xl font-bold text-[#0A1628] font-heading mb-12 text-center">
-            {isFr ? 'Direction & Leadership' : 'Leadership'}
+            {L('Leadership', 'Direction & Leadership')}
           </h2>
 
           {/* TIER 1 — President & Promoter (most prominent) */}
@@ -149,16 +147,14 @@ export default async function AboutPage({ params }: { params: Promise<{ locale: 
                 </div>
                 <div className="text-center sm:text-left">
                   <div className="inline-block bg-[#C9A84C] text-[#0A1628] text-xs font-bold px-4 py-1 rounded-full mb-3 uppercase tracking-wider">
-                    {isFr ? 'Président & Promoteur' : 'President & Promoter'}
+                    {L('President & Promoter', 'Président & Promoteur')}
                   </div>
                   <h3 className="text-2xl font-bold text-white font-heading">Pastor Theodore ANDOSEH</h3>
                   <p className="text-[#C9A84C] font-semibold mb-3">
-                    {isFr ? 'Président de la Fondation ZTF' : 'President, ZTF Foundation'}
+                    {L('President, ZTF Foundation', 'Président de la Fondation ZTF')}
                   </p>
                   <p className="text-gray-300 text-sm leading-relaxed">
-                    {isFr
-                      ? 'Le Pasteur Theodore Andoseh est le Président et Promoteur de l\'Institut Universitaire ZTF et Président de la Fondation ZTF. Sous sa direction visionnaire, l\'IU-ZTF a été fondé à Bertoua, Cameroun en 2023, perpétuant l\'héritage du Prof. Zacharias Tanee Fomum dans l\'enseignement supérieur.'
-                      : 'Pastor Theodore Andoseh is the President and Promoter of ZTF University Institute and President of the ZTF Foundation. Under his visionary leadership, ZTF University Institute was established in Bertoua, Cameroon in 2023, carrying forward the legacy of Prof. Zacharias Tanee Fomum into higher education.'}
+                    {L('Pastor Theodore Andoseh is the President and Promoter of ZTF University Institute and President of the ZTF Foundation. Under his visionary leadership, ZTF University Institute was established in Bertoua, Cameroon in 2023, carrying forward the legacy of Prof. Zacharias Tanee Fomum into higher education.', 'Le Pasteur Theodore Andoseh est le Président et Promoteur de l\'Institut Universitaire ZTF et Président de la Fondation ZTF. Sous sa direction visionnaire, l\'IU-ZTF a été fondé à Bertoua, Cameroun en 2023, perpétuant l\'héritage du Prof. Zacharias Tanee Fomum dans l\'enseignement supérieur.')}
                   </p>
                 </div>
               </div>
@@ -179,11 +175,11 @@ export default async function AboutPage({ params }: { params: Promise<{ locale: 
                 />
               </div>
               <div className="inline-block bg-[#0A1628] text-white text-xs font-bold px-3 py-1 rounded-full mb-2">
-                {isFr ? 'Recteur' : 'Rector / Vice-Chancellor'}
+                {L('Rector / Vice-Chancellor', 'Recteur')}
               </div>
               <h3 className="font-bold text-[#0A1628] font-heading text-lg">Prof. Dieudonnée NJAMEN</h3>
               <p className="text-gray-500 text-sm mt-1">
-                {isFr ? 'Chimie, Université de Yaoundé I' : 'Chemistry, University of Yaoundé I'}
+                {L('Chemistry, University of Yaoundé I', 'Chimie, Université de Yaoundé I')}
               </p>
             </div>
 
@@ -199,10 +195,10 @@ export default async function AboutPage({ params }: { params: Promise<{ locale: 
                 />
               </div>
               <div className="inline-block bg-[#0A1628] text-white text-xs font-bold px-3 py-1 rounded-full mb-2">
-                {isFr ? 'Vice-Recteur' : 'Vice-Rector / DVC'}
+                {L('Vice-Rector / DVC', 'Vice-Recteur')}
               </div>
               <h3 className="font-bold text-[#0A1628] font-heading text-lg">Prof. Moïse ADAMOU</h3>
-              <p className="text-gray-500 text-sm mt-1">{isFr ? 'Sciences Appliquées' : 'Applied Sciences'}</p>
+              <p className="text-gray-500 text-sm mt-1">{L('Applied Sciences', 'Sciences Appliquées')}</p>
             </div>
           </div>
         </div>
@@ -212,7 +208,7 @@ export default async function AboutPage({ params }: { params: Promise<{ locale: 
       <section className="py-20 bg-[#0A1628]">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <h2 className="text-3xl font-bold text-white font-heading mb-2 text-center">
-            {isFr ? 'Notre Fondateur' : 'Our Founder'}
+            {L('Our Founder', 'Notre Fondateur')}
           </h2>
           <p className="text-gray-400 text-center mb-12">Prof. Zacharias Tanee Fomum — 1945–2009</p>
 
@@ -223,21 +219,19 @@ export default async function AboutPage({ params }: { params: Promise<{ locale: 
                   <Image src="/images/Founder.jpeg" alt="Prof. ZTF" width={160} height={192} className="object-cover w-full h-full" />
                 </div>
                 <p className="text-gray-300 text-sm leading-relaxed">
-                  {isFr
-                    ? 'Le Professeur Zacharias Tanee Fomum (1945–2009) était l\'un des plus grands esprits académiques et leaders spirituels d\'Afrique. Il a obtenu un B.Sc. mention très bien à Fourah Bay College (1969), un doctorat en chimie organique à l\'Université de Makerere, Ouganda (à l\'âge de 28 ans), et un Doctorat ès Sciences de l\'Université de Durham, Grande-Bretagne (2005). En tant que Professeur de Chimie Organique à l\'Université de Yaoundé I, il a supervisé plus de 100 thèses et co-signé plus de 160 publications dans les principales revues scientifiques internationales.'
-                    : 'Professor Zacharias Tanee Fomum (1945–2009) was one of Africa\'s greatest academic minds and spiritual leaders. He earned a first-class B.Sc. from Fourah Bay College (1969), a Ph.D. in Organic Chemistry from the University of Makerere, Uganda (at age 28), and a Doctor of Science from Durham University, Great Britain (2005). As Professor of Organic Chemistry at the University of Yaoundé I, he supervised over 100 doctoral and master\'s theses and co-authored more than 160 publications in top international journals.'}
+                  {L('Professor Zacharias Tanee Fomum (1945–2009) was one of Africa\'s greatest academic minds and spiritual leaders. He earned a first-class B.Sc. from Fourah Bay College (1969), a Ph.D. in Organic Chemistry from the University of Makerere, Uganda (at age 28), and a Doctor of Science from Durham University, Great Britain (2005). As Professor of Organic Chemistry at the University of Yaoundé I, he supervised over 100 doctoral and master\'s theses and co-authored more than 160 publications in top international journals.', 'Le Professeur Zacharias Tanee Fomum (1945–2009) était l\'un des plus grands esprits académiques et leaders spirituels d\'Afrique. Il a obtenu un B.Sc. mention très bien à Fourah Bay College (1969), un doctorat en chimie organique à l\'Université de Makerere, Ouganda (à l\'âge de 28 ans), et un Doctorat ès Sciences de l\'Université de Durham, Grande-Bretagne (2005). En tant que Professeur de Chimie Organique à l\'Université de Yaoundé I, il a supervisé plus de 100 thèses et co-signé plus de 160 publications dans les principales revues scientifiques internationales.')}
                 </p>
               </div>
 
               <h3 className="text-xl font-bold text-[#C9A84C] mb-5 font-heading">
-                {isFr ? 'Chronologie Académique' : 'Academic Timeline'}
+                {L('Academic Timeline', 'Chronologie Académique')}
               </h3>
               <div className="space-y-3">
                 {TIMELINE.map((item, i) => (
                   <div key={i} className="flex gap-4">
                     <div className="w-14 text-[#C9A84C] font-bold text-sm flex-shrink-0">{item.year}</div>
                     <div className="flex-1 border-l-2 border-white/10 pl-4 pb-3">
-                      <p className="text-gray-300 text-sm">{isFr ? item.fr : item.en}</p>
+                      <p className="text-gray-300 text-sm">{L(item.en, item.fr)}</p>
                     </div>
                   </div>
                 ))}
@@ -260,7 +254,7 @@ export default async function AboutPage({ params }: { params: Promise<{ locale: 
                     </div>
                     <div>
                       <div className="text-[#C9A84C] font-bold text-xl font-heading">{s.value}</div>
-                      <div className="text-white font-semibold text-sm">{isFr ? s.fr : s.en}</div>
+                      <div className="text-white font-semibold text-sm">{L(s.en, s.fr)}</div>
                       <div className="text-gray-500 text-xs">{s.sub}</div>
                     </div>
                   </div>
@@ -275,12 +269,10 @@ export default async function AboutPage({ params }: { params: Promise<{ locale: 
       <section className="py-16 bg-gray-50">
         <div className="max-w-4xl mx-auto px-4 text-center">
           <h2 className="text-2xl font-bold text-[#0A1628] font-heading mb-6">
-            {isFr ? 'Notre Histoire' : 'Our History'}
+            {L('Our History', 'Notre Histoire')}
           </h2>
           <p className="text-gray-600 leading-relaxed text-lg whitespace-pre-line">
-            {historyText || (isFr
-              ? 'L\'Institut Universitaire ZTF a été créé en 2023 à Bertoua, au Cameroun — la terre même où le Prof. ZTF a vécu et servi. Bâtie sur l\'héritage d\'un homme qui croyait que l\'éducation était un acte d\'obéissance à Dieu, l\'IU-ZTF cherche à former la prochaine génération de chercheurs, professionnels et leaders africains qui transformeront le continent et le monde.'
-              : 'ZTF University Institute was established in 2023 in Bertoua, Cameroon — the very land where Prof. ZTF lived and served. Built on the legacy of a man who believed education was an act of obedience to God, ZTF-UI seeks to raise the next generation of African scholars, professionals, and leaders who will transform the continent and the world.')}
+            {historyText || (L('ZTF University Institute was established in 2023 in Bertoua, Cameroon — the very land where Prof. ZTF lived and served. Built on the legacy of a man who believed education was an act of obedience to God, ZTF-UI seeks to raise the next generation of African scholars, professionals, and leaders who will transform the continent and the world.', 'L\'Institut Universitaire ZTF a été créé en 2023 à Bertoua, au Cameroun — la terre même où le Prof. ZTF a vécu et servi. Bâtie sur l\'héritage d\'un homme qui croyait que l\'éducation était un acte d\'obéissance à Dieu, l\'IU-ZTF cherche à former la prochaine génération de chercheurs, professionnels et leaders africains qui transformeront le continent et le monde.'))}
           </p>
         </div>
       </section>
@@ -289,12 +281,12 @@ export default async function AboutPage({ params }: { params: Promise<{ locale: 
       <section className="py-16 bg-white">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <h2 className="text-2xl font-bold text-[#0A1628] font-heading mb-8 text-center">
-            {isFr ? 'Notre Campus — Koumé, Bertoua' : 'Our Campus — Koumé, Bertoua'}
+            {L('Our Campus — Koumé, Bertoua', 'Notre Campus — Koumé, Bertoua')}
           </h2>
           <div className="rounded-2xl overflow-hidden shadow-xl h-80 border border-gray-200">
             <iframe
               src="https://www.google.com/maps/embed?pb=!1m18!1m12!1m3!1d127658.0!2d13.679!3d4.579!2m3!1f0!2f0!3f0!3m2!1i1024!2i768!4f13.1!3m3!1m2!1s0x1063a3f30843e8f3%3A0xc60ceadfa3b0e6e0!2sBertoua%2C%20Cameroon!5e0!3m2!1sen!2scm!4v1700000000000!5m2!1sen!2scm"
-              title={isFr ? 'Carte du campus' : 'Campus map'} width="100%" height="100%" style={{ border: 0 }} allowFullScreen loading="lazy" referrerPolicy="no-referrer-when-downgrade"
+              title={L('Campus map', 'Carte du campus')} width="100%" height="100%" style={{ border: 0 }} allowFullScreen loading="lazy" referrerPolicy="no-referrer-when-downgrade"
             />
           </div>
         </div>

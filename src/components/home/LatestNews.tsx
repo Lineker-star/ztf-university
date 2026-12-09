@@ -1,3 +1,4 @@
+import { useL } from '@/lib/i18n/useL';
 import Link from 'next/link';
 import Image from 'next/image';
 import { useLocale } from 'next-intl';
@@ -9,19 +10,20 @@ import { isOptimizable } from '@/lib/utils';
 export default function LatestNews({ posts }: { posts: BlogPostSummary[] }) {
   const locale = useLocale();
   const fr = locale === 'fr';
+  const L = useL();
   if (!posts.length) return null;
-  const cat = (k: string) => { const c = BLOG_CATEGORIES.find(c => c.key === k); return c ? (fr ? c.fr : c.en) : k; };
+  const cat = (k: string) => { const c = BLOG_CATEGORIES.find(c => c.key === k); return c ? (L(c.en, c.fr)) : k; };
 
   return (
     <section className="py-8 sm:py-20 bg-white" aria-labelledby="news-heading">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="flex items-end justify-between mb-10 gap-4">
           <div>
-            <h2 id="news-heading" className="text-3xl font-bold text-[#0A1628] font-heading mb-2">{fr ? 'Actualités récentes' : 'Latest News'}</h2>
+            <h2 id="news-heading" className="text-3xl font-bold text-[#0A1628] font-heading mb-2">{L('Latest News', 'Actualités récentes')}</h2>
             <div className="h-1 w-12 bg-[#C9A84C] rounded-full" />
           </div>
           <Link href={`/${locale}/blog`} className="flex items-center gap-1 text-[#A8893E] font-semibold hover:gap-2 transition-all text-sm whitespace-nowrap">
-            {fr ? 'Voir tout' : 'View all'} <ArrowRight className="w-4 h-4" aria-hidden="true" />
+            {L('View all', 'Voir tout')} <ArrowRight className="w-4 h-4" aria-hidden="true" />
           </Link>
         </div>
         <div className="flex overflow-x-auto no-scrollbar snap-x snap-mandatory gap-4 -mx-4 px-4 pb-2 md:mx-0 md:px-0 md:grid md:grid-cols-3 md:gap-6 md:overflow-visible [&>*]:min-w-[80%] [&>*]:snap-start md:[&>*]:min-w-0">

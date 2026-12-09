@@ -1,4 +1,5 @@
 'use client';
+import { useL } from '@/lib/i18n/useL';
 import { useEffect, useRef, useState } from 'react';
 import Image from 'next/image';
 import Link from 'next/link';
@@ -14,6 +15,7 @@ import { isOptimizable } from '@/lib/utils';
  */
 export default function PopupAd({ ads, locale }: { ads: Ad[]; locale: string }) {
   const fr = locale === 'fr';
+  const L = useL();
   const ad = ads[0];
   const [open, setOpen] = useState(false);
   const closeRef = useRef<HTMLButtonElement>(null);
@@ -44,16 +46,16 @@ export default function PopupAd({ ads, locale }: { ads: Ad[]; locale: string }) 
   const theme = themeOf(ad.theme);
   const title = fr ? ad.title_fr : ad.title_en;
   const body = fr ? ad.body_fr : ad.body_en;
-  const cta = (fr ? ad.cta_label_fr : ad.cta_label_en) || (fr ? 'En savoir plus' : 'Learn more');
+  const cta = (fr ? ad.cta_label_fr : ad.cta_label_en) || (L('Learn more', 'En savoir plus'));
   const href = localizeHref(ad.link_url, locale);
 
   return (
     <div className="fixed inset-0 z-[60] flex items-center justify-center p-4" role="presentation">
-      <button type="button" aria-label={fr ? 'Fermer' : 'Close'} tabIndex={-1}
+      <button type="button" aria-label={L('Close', 'Fermer')} tabIndex={-1}
         className="absolute inset-0 bg-black/60 backdrop-blur-sm cursor-default" onClick={() => setOpen(false)} />
       <div role="dialog" aria-modal="true" aria-labelledby="popup-ad-title"
         className={`relative w-full max-w-md rounded-3xl overflow-hidden shadow-2xl ${theme.card} animate-fade-in-up`}>
-        <button ref={closeRef} type="button" onClick={() => setOpen(false)} aria-label={fr ? 'Fermer' : 'Close'}
+        <button ref={closeRef} type="button" onClick={() => setOpen(false)} aria-label={L('Close', 'Fermer')}
           className="absolute top-3 right-3 z-10 w-9 h-9 rounded-full bg-black/40 text-white flex items-center justify-center hover:bg-black/60">
           <X className="w-5 h-5" aria-hidden="true" />
         </button>

@@ -1,3 +1,4 @@
+import { getL } from '@/lib/i18n/getL';
 import HeroSection from '@/components/home/HeroSection';
 import StatsSection from '@/components/home/StatsSection';
 import SchoolsPreview from '@/components/home/SchoolsPreview';
@@ -32,6 +33,7 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
   const { locale } = await params;
   setRequestLocale(locale);
   const fr = locale === 'fr';
+  const L = await getL(locale);
   const [settings, hero, academic, posts, partners, ads, announcements] = await Promise.all([
     getSettings(), getHero('home'), getAcademicStructure(), getBlogPosts(), getPartners(), getAds(), getAnnouncements(),
   ]);
@@ -60,7 +62,7 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
       <AppQuickActions admissionsOpen={admissionsOpen} />
       <InstallAppButton variant="banner" className="pt-6 lg:pt-10" />
       {announcements.length > 0 && (
-        <section aria-label={fr ? 'Annonces' : 'Announcements'} className="bg-white pt-8">
+        <section aria-label={L('Announcements', 'Annonces')} className="bg-white pt-8">
           <div className="max-w-5xl mx-auto px-4 sm:px-6 space-y-3">
             {announcements.slice(0, 3).map(a => {
               const { cls, Icon } = ANN_STYLE[a.type] || ANN_STYLE.info;

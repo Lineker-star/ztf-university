@@ -1,4 +1,5 @@
 'use client';
+import { useL } from '@/lib/i18n/useL';
 import { useState, useEffect, useCallback } from 'react';
 import { useLocale } from 'next-intl';
 import { motion, AnimatePresence } from 'framer-motion';
@@ -25,6 +26,7 @@ export default function GalleryClient({ images = DEFAULT_GALLERY }: { images?: G
   const GALLERY_IMAGES = images;
   const locale = useLocale();
   const isFr = locale === 'fr';
+  const L = useL();
   const [filter, setFilter] = useState<Category>('all');
   const [lightbox, setLightbox] = useState<number | null>(null);
 
@@ -70,7 +72,7 @@ export default function GalleryClient({ images = DEFAULT_GALLERY }: { images?: G
                   : 'bg-white text-gray-600 hover:bg-gray-100 border border-gray-200'
               }`}
             >
-              {isFr ? CAT_LABELS[cat].fr : CAT_LABELS[cat].en}
+              {L(CAT_LABELS[cat].en, CAT_LABELS[cat].fr)}
               {count > 0 && <span className="ml-1.5 text-xs opacity-60">({count})</span>}
             </button>
           );
@@ -119,7 +121,7 @@ export default function GalleryClient({ images = DEFAULT_GALLERY }: { images?: G
 
       {filtered.length === 0 && (
         <div className="text-center py-16 text-gray-400">
-          <p>{isFr ? 'Aucune image dans cette catégorie.' : 'No images in this category yet.'}</p>
+          <p>{L('No images in this category yet.', 'Aucune image dans cette catégorie.')}</p>
         </div>
       )}
 
@@ -143,7 +145,7 @@ export default function GalleryClient({ images = DEFAULT_GALLERY }: { images?: G
 
             {/* Counter */}
             <div className="absolute top-4 left-4 text-white text-sm bg-black/40 px-3 py-1 rounded-full">
-              {lightbox + 1} {isFr ? 'sur' : 'of'} {filtered.length}
+              {lightbox + 1} {L('of', 'sur')} {filtered.length}
             </div>
 
             {/* Prev arrow */}
@@ -193,7 +195,7 @@ export default function GalleryClient({ images = DEFAULT_GALLERY }: { images?: G
 
             {/* Keyboard hint */}
             <p className="absolute bottom-4 text-gray-500 text-xs">
-              {isFr ? 'Utilisez ← → pour naviguer, Echap pour fermer' : 'Use ← → to navigate, Esc to close'}
+              {L('Use ← → to navigate, Esc to close', 'Utilisez ← → pour naviguer, Echap pour fermer')}
             </p>
           </motion.div>
         )}

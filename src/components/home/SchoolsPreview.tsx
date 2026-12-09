@@ -1,3 +1,4 @@
+import { useL } from '@/lib/i18n/useL';
 import Link from 'next/link';
 import { useLocale, useTranslations } from 'next-intl';
 import SectionTitle from '@/components/shared/SectionTitle';
@@ -10,6 +11,7 @@ export default function SchoolsPreview({ tree }: { tree: InstituteTree[] }) {
   const t = useTranslations('schools');
   const locale = useLocale();
   const fr = locale === 'fr';
+  const L = useL();
 
   return (
     <section className="py-8 sm:py-20 bg-gray-50">
@@ -24,14 +26,14 @@ export default function SchoolsPreview({ tree }: { tree: InstituteTree[] }) {
                 className={`bg-white rounded-2xl p-6 border-t-4 ${c.border} border-x border-b border-gray-100 shadow-sm hover:shadow-lg hover:-translate-y-1 transition-all duration-300 group flex flex-col`}>
                 <div className="flex items-center justify-between mb-4">
                   <span className={`w-12 h-12 ${c.bg} ${c.text} rounded-xl flex items-center justify-center`}><Building2 className="w-6 h-6" aria-hidden="true" /></span>
-                  <span className={`text-xs font-bold px-2.5 py-1 rounded-full ${c.chip}`}>{fr ? KIND_LABEL[inst.kind].fr : KIND_LABEL[inst.kind].en}</span>
+                  <span className={`text-xs font-bold px-2.5 py-1 rounded-full ${c.chip}`}>{L(KIND_LABEL[inst.kind].en, KIND_LABEL[inst.kind].fr)}</span>
                 </div>
                 <p className={`text-sm font-bold ${c.text}`}>{fr ? inst.code_fr : inst.code_en}</p>
                 <h3 className="font-bold text-[#0A1628] mb-2 font-heading text-lg leading-snug">{fr ? inst.name_fr : inst.name_en}</h3>
                 <p className="text-gray-600 text-sm mb-4 line-clamp-2 flex-1">{fr ? inst.description_fr : inst.description_en}</p>
                 <div className="flex flex-wrap gap-3 text-xs text-gray-600 mb-4">
-                  {inst.schools.length > 0 && <span className="flex items-center gap-1"><Layers className="w-3.5 h-3.5" aria-hidden="true" />{inst.schools.length} {fr ? 'écoles' : 'schools'}</span>}
-                  {fields > 0 && <span className="flex items-center gap-1"><Layers className="w-3.5 h-3.5" aria-hidden="true" />{fields} {fr ? 'filières' : 'fields'}</span>}
+                  {inst.schools.length > 0 && <span className="flex items-center gap-1"><Layers className="w-3.5 h-3.5" aria-hidden="true" />{inst.schools.length} {L('schools', 'écoles')}</span>}
+                  {fields > 0 && <span className="flex items-center gap-1"><Layers className="w-3.5 h-3.5" aria-hidden="true" />{fields} {L('fields', 'filières')}</span>}
                   {inst.programs.length > 0 && <span className="flex items-center gap-1"><BookOpen className="w-3.5 h-3.5" aria-hidden="true" />{inst.programs.length} programmes</span>}
                 </div>
                 <span className="inline-flex items-center gap-1 text-[#A8893E] font-semibold text-sm group-hover:gap-2 transition-all">
@@ -43,10 +45,10 @@ export default function SchoolsPreview({ tree }: { tree: InstituteTree[] }) {
         </div>
         <div className="text-center mt-10 flex flex-col sm:flex-row gap-3 justify-center">
           <Link href={`/${locale}/schools`} className="inline-flex items-center justify-center gap-2 bg-[#0A1628] text-white font-bold px-8 py-4 rounded-xl hover:bg-[#162845] transition">
-            {fr ? 'Toutes les écoles & instituts' : 'All schools & institutes'} <ArrowRight className="w-5 h-5" aria-hidden="true" />
+            {L('All schools & institutes', 'Toutes les écoles & instituts')} <ArrowRight className="w-5 h-5" aria-hidden="true" />
           </Link>
           <Link href={`/${locale}/schools/programs`} className="inline-flex items-center justify-center gap-2 border-2 border-[#0A1628] text-[#0A1628] font-bold px-8 py-4 rounded-xl hover:bg-[#0A1628]/5 transition">
-            {fr ? 'Programmes & frais' : 'Programmes & fees'}
+            {L('Programmes & fees', 'Programmes & frais')}
           </Link>
         </div>
       </div>

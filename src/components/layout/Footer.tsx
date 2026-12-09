@@ -1,3 +1,4 @@
+import { useL } from '@/lib/i18n/useL';
 import Link from 'next/link';
 import Image from 'next/image';
 import { useTranslations, useLocale } from 'next-intl';
@@ -17,15 +18,16 @@ export default function Footer({ brand, contact, social, institutes, footerAds, 
   const nav = useTranslations('nav');
   const locale = useLocale();
   const fr = locale === 'fr';
+  const L = useL();
   const base = `/${locale}`;
   const year = new Date().getFullYear();
   const rights = copyright?.trim()
     ? copyright.replace(/\{year\}/g, String(year))
-    : `© ${year} ${brand.name}. ${fr ? 'Tous droits réservés.' : 'All rights reserved.'}`;
+    : `© ${year} ${brand.name}. ${L('All rights reserved.', 'Tous droits réservés.')}`;
 
   return (
     <footer className="bg-[#0A1628] text-white" aria-labelledby="footer-heading">
-      <h2 id="footer-heading" className="sr-only">{fr ? 'Pied de page' : 'Footer'}</h2>
+      <h2 id="footer-heading" className="sr-only">{L('Footer', 'Pied de page')}</h2>
       {footerAds.length > 0 && <AdBanner ads={footerAds} locale={locale} className="border-b border-white/10" />}
       <div className="hidden lg:block max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-14 sm:py-16">
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-10">
@@ -77,7 +79,7 @@ export default function Footer({ brand, contact, social, institutes, footerAds, 
           </nav>
 
           <nav aria-labelledby="footer-institutes">
-            <h3 id="footer-institutes" className="font-bold text-[#C9A84C] mb-4 font-heading">{fr ? 'Nos instituts' : 'Our Institutes'}</h3>
+            <h3 id="footer-institutes" className="font-bold text-[#C9A84C] mb-4 font-heading">{L('Our Institutes', 'Nos instituts')}</h3>
             <ul className="space-y-2.5 text-sm text-gray-400">
               {institutes.map(i => (
                 <li key={i.key}>

@@ -1,3 +1,4 @@
+import { getL } from '@/lib/i18n/getL';
 import type { Metadata } from 'next';
 import { getAcademicStructure } from '@/lib/cms';
 import { instituteCode, schoolName } from '@/lib/cms/academic';
@@ -24,6 +25,7 @@ export default async function SchoolsProgramsPage({
   const { locale } = await params;
   const sp = await searchParams;
   const isFr = locale === 'fr';
+  const L = await getL(locale);
   const academic = await getAcademicStructure();
 
   const programs: ProgramCard[] = academic.programs.map(p => {
@@ -60,8 +62,8 @@ export default async function SchoolsProgramsPage({
       <CmsHero
         pageKey="programs"
         locale={locale}
-        fallbackTitle={isFr ? 'Programmes Académiques' : 'Academic Programmes'}
-        fallbackSubtitle={isFr ? 'Excellence, foi et pertinence africaine' : 'Excellence, faith, and African relevance'}
+        fallbackTitle={L('Academic Programmes', 'Programmes Académiques')}
+        fallbackSubtitle={L('Excellence, faith, and African relevance', 'Excellence, foi et pertinence africaine')}
         fallbackImage="/images/4.jpg"
       />
       <ProgramsPageClient

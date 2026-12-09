@@ -169,7 +169,7 @@ export default async function LocaleLayout({
           />
           <FloatingActions whatsapp={contact.whatsapp} social={social.filter(s => s.show_floating && s.platform !== 'whatsapp')} />
           <PopupAd ads={adsFor(ads, 'popup')} locale={locale} />
-          <AutoTranslate locale={locale} enabled={settings.auto_translate !== 'false'} />
+          <AutoTranslate locale={locale} enabled={settings.translate_widget === 'true'} />
           </AppShell>
         </NextIntlClientProvider>
       </body>

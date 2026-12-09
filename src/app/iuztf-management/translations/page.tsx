@@ -5,6 +5,7 @@ import { showToast } from '@/components/admin/Toast';
 import { Badge, Button, Card, MigrationNotice, PageHeader, Toggle } from '@/components/admin/ui';
 import { publishSite } from '@/lib/admin/publish';
 import { loadSettings, saveSettings } from '@/lib/admin/useTable';
+import ContentTranslations from './ContentTranslations';
 import en from '@/messages/en.json';
 import fr from '@/messages/fr.json';
 import es from '@/messages/es.json';
@@ -26,7 +27,7 @@ const SECTION_LABELS: Record<string, string> = {
   nav: 'Header & menu', hero: 'Home hero', stats: 'Statistics', about: 'About', schools: 'Schools', programs: 'Programmes',
   faculty: 'Faculty', research: 'Research', admission: 'Admission', gallery: 'Gallery', blog: 'Blog', contact: 'Contact',
   footer: 'Footer', common: 'Buttons & common', why_ztf: 'Why ZTF', online: 'Online learning', institutes: 'Institutes',
-  errors: 'Errors', toast: 'Notifications',
+  errors: 'Errors', toast: 'Notifications', phrases: 'Page texts (buttons, labels, short texts)',
 };
 
 const flatten = (o: Dict, p = ''): [string, string][] =>
@@ -45,7 +46,7 @@ export default function TranslationsAdmin() {
   const [loading, setLoading] = useState(true);
   const [missing, setMissing] = useState(false);
   const [saving, setSaving] = useState(false);
-  const [autoTranslate, setAutoTranslate] = useState(true);
+  const [widget, setWidget] = useState(false);
 
   useEffect(() => {
     (async () => {
@@ -55,8 +56,8 @@ export default function TranslationsAdmin() {
       const map: Record<string, Record<string, string>> = {};
       (data || []).forEach(r => { (map[r.locale] ||= {})[r.key] = r.value; });
       setOverrides(map);
-      const s = await loadSettings(['auto_translate']);
-      setAutoTranslate(s.auto_translate !== 'false');
+      const s = await loadSettings(['translate_widget']);
+      setWidget(s.translate_widget === 'true');
       setLoading(false);
     })();
   }, []);
@@ -104,9 +105,9 @@ export default function TranslationsAdmin() {
     publishSite();
   };
 
-  const toggleAuto = async (v: boolean) => {
-    setAutoTranslate(v);
-    try { await saveSettings({ auto_translate: String(v) }, 'general'); showToast('Saved.'); publishSite(); }
+  const toggleWidget = async (v: boolean) => {
+    setWidget(v);
+    try { await saveSettings({ translate_widget: String(v) }, 'general'); showToast('Saved.'); publishSite(); }
     catch (e) { showToast(`Could not save: ${(e as Error).message}`, 'error'); }
   };
 
@@ -126,12 +127,15 @@ export default function TranslationsAdmin() {
         <div className="flex items-start gap-3">
           <Globe2 className="w-5 h-5 text-[#C9A84C] mt-0.5 shrink-0" aria-hidden="true" />
           <div className="flex-1">
-            <Toggle label="Automatically translate page content for other languages" checked={autoTranslate} onChange={toggleAuto}
-              hint="Content you write in English/French (blog posts, programmes, pages…) is translated automatically for visitors who choose Español, Deutsch, Português, 中文, العربية, 한국어, Nederlands or Русский. Menus and buttons always use the translations below." />
+            <Toggle label="Also show the Google Translate widget (backup)" checked={widget} onChange={toggleWidget}
+              hint="Not needed any more: every page, menu and content item is already translated on the server into the 10 languages (see “Content translations” below). Turn this on only if you want visitors to also get Google's in-browser translation." />
           </div>
         </div>
       </Card>
 
+      <ContentTranslations />
+
+      <h2 className="font-semibold text-[#0A1628] pt-2">Interface texts</h2>
       <Card className="p-4 space-y-3">
         <div className="flex flex-wrap gap-2" role="tablist" aria-label="Language">
           {LANGS.map(([code, label]) => (

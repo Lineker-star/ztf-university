@@ -1,4 +1,5 @@
 
+import { getL } from '@/lib/i18n/getL';
 import { getTranslations } from 'next-intl/server';
 import Link from 'next/link';
 import CmsHero from '@/components/shared/CmsHero';
@@ -20,6 +21,7 @@ export default async function AdmissionPage({ params }: { params: Promise<{ loca
   const { locale } = await params;
   const t = await getTranslations({ locale, namespace: 'admission' });
   const isFr = locale === 'fr';
+  const L = await getL(locale);
   const [settings, ads] = await Promise.all([getSettings(), getAds()]);
   const year = settings.academic_year;
   const open = settings.admissions_open !== 'false';
@@ -43,7 +45,7 @@ export default async function AdmissionPage({ params }: { params: Promise<{ loca
     <>
       <CmsHero pageKey="admission" locale={locale} fallbackImage="/images/3.jpg" fallbackTitle={t('title')} fallbackSubtitle={t('subtitle')}
         badge={<span className="inline-block bg-[#C9A84C] text-[#0A1628] text-xs font-bold px-4 py-1 rounded-full mb-4 uppercase">
-          {open ? (isFr ? `Admissions ${year} ouvertes` : `${year} Admissions Open`) : (isFr ? `Année académique ${year}` : `Academic year ${year}`)}
+          {open ? (L('{year} Admissions Open', 'Admissions {year} ouvertes').replace('{year}', String(year))) : (L('Academic year {year}', 'Année académique {year}').replace('{year}', String(year)))}
         </span>} />
       <AdBanner ads={adsFor(ads, 'page_top', 'admission')} locale={locale} />
 
@@ -51,10 +53,10 @@ export default async function AdmissionPage({ params }: { params: Promise<{ loca
       <section className="py-14 bg-[#0A1628]">
         <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8">
           <h2 className="text-2xl font-bold text-white font-heading mb-2 text-center">
-            {isFr ? 'Dossier de Candidature' : 'Application File Requirements'}
+            {L('Application File Requirements', 'Dossier de Candidature')}
           </h2>
           <p className="text-gray-300 text-center text-sm mb-8">
-            {isFr ? 'Rassemblez tous les documents suivants avant de postuler.' : 'Gather all the following documents before applying.'}
+            {L('Gather all the following documents before applying.', 'Rassemblez tous les documents suivants avant de postuler.')}
           </p>
           <div className="space-y-3">
             {REQUIREMENTS.map(req => (
@@ -62,7 +64,7 @@ export default async function AdmissionPage({ params }: { params: Promise<{ loca
                 <div className="w-8 h-8 bg-[#C9A84C] rounded-full flex items-center justify-center flex-shrink-0 font-bold text-[#0A1628] text-sm">
                   {req.number}
                 </div>
-                <p className="text-gray-300 text-sm leading-relaxed">{isFr ? req.fr : req.en}</p>
+                <p className="text-gray-300 text-sm leading-relaxed">{L(req.en, req.fr)}</p>
               </div>
             ))}
           </div>
@@ -70,7 +72,7 @@ export default async function AdmissionPage({ params }: { params: Promise<{ loca
           {/* Submission locations */}
           <div className="mt-8 bg-[#C9A84C]/10 border border-[#C9A84C]/30 rounded-2xl p-6">
             <h3 className="font-bold text-[#C9A84C] font-heading mb-3">
-              {isFr ? 'Où Déposer votre Dossier' : 'Where to Submit Your Application'}
+              {L('Where to Submit Your Application', 'Où Déposer votre Dossier')}
             </h3>
             <div className="grid sm:grid-cols-2 gap-3">
               {[
@@ -79,7 +81,7 @@ export default async function AdmissionPage({ params }: { params: Promise<{ loca
               ].map(loc => (
                 <div key={loc.en} className="flex items-start gap-3">
                   <MapPin className="w-4 h-4 text-[#C9A84C] flex-shrink-0 mt-0.5" aria-hidden="true" />
-                  <span className="text-gray-300 text-sm">{isFr ? loc.fr : loc.en}</span>
+                  <span className="text-gray-300 text-sm">{L(loc.en, loc.fr)}</span>
                 </div>
               ))}
             </div>
@@ -95,9 +97,7 @@ export default async function AdmissionPage({ params }: { params: Promise<{ loca
             <div>
               <h2 className="text-2xl font-bold text-[#0A1628] font-heading mb-4">{t('apply_title')}</h2>
               <p className="text-gray-600 mb-8 text-sm leading-relaxed">
-                {isFr
-                  ? "L'Institut Universitaire ZTF accueille les candidatures d'étudiants déterminés qui souhaitent une éducation académiquement excellente et intégrée à la foi."
-                  : 'ZTF University Institute welcomes applications from committed students who desire faith-integrated, academically excellent education.'}
+                {L('ZTF University Institute welcomes applications from committed students who desire faith-integrated, academically excellent education.', "L'Institut Universitaire ZTF accueille les candidatures d'étudiants déterminés qui souhaitent une éducation académiquement excellente et intégrée à la foi.")}
               </p>
 
               <div className="space-y-4 mb-8">
@@ -109,7 +109,7 @@ export default async function AdmissionPage({ params }: { params: Promise<{ loca
                         <Icon className="w-5 h-5 text-[#C9A84C]" aria-hidden="true" />
                       </div>
                       <div>
-                        <span className="text-xs text-gray-500 font-bold uppercase">{isFr ? `Étape ${i + 1}` : `Step ${i + 1}`}</span>
+                        <span className="text-xs text-gray-500 font-bold uppercase">{L('Step {n}', 'Étape {n}').replace('{n}', String(i + 1))}</span>
                         <p className="text-gray-700 text-sm">{step.text}</p>
                       </div>
                     </div>
@@ -125,7 +125,7 @@ export default async function AdmissionPage({ params }: { params: Promise<{ loca
                 </Link>
                 <Link href={`/${locale}/schools/programs`}
                   className="inline-flex items-center gap-2 border border-[#0A1628] text-[#0A1628] font-bold px-6 py-4 rounded-xl hover:bg-gray-50 transition text-sm">
-                  {isFr ? 'Voir les Programmes' : 'View Programs'}
+                  {L('View Programs', 'Voir les Programmes')}
                 </Link>
               </div>
             </div>
@@ -137,7 +137,7 @@ export default async function AdmissionPage({ params }: { params: Promise<{ loca
               {/* Quick info */}
               <div className="mt-6 bg-gray-50 rounded-2xl p-6 border border-gray-100">
                 <h3 className="font-bold text-[#0A1628] font-heading mb-3 text-sm">
-                  {isFr ? 'Informations Importantes' : 'Important Information'}
+                  {L('Important Information', 'Informations Importantes')}
                 </h3>
                 <ul className="space-y-2">
                   {[
@@ -148,7 +148,7 @@ export default async function AdmissionPage({ params }: { params: Promise<{ loca
                   ].map(item => (
                     <li key={item.en} className="flex items-start gap-2 text-sm text-gray-600">
                       <CheckCircle className="w-4 h-4 text-[#C9A84C] flex-shrink-0 mt-0.5" aria-hidden="true" />
-                      {isFr ? item.fr : item.en}
+                      {L(item.en, item.fr)}
                     </li>
                   ))}
                 </ul>

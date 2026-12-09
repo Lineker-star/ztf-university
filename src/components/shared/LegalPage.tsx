@@ -1,3 +1,4 @@
+import { getL } from '@/lib/i18n/getL';
 import CmsHero from '@/components/shared/CmsHero';
 import { getPageData, getSettings } from '@/lib/cms';
 import { sanitizeRichText } from '@/lib/sanitize';
@@ -38,12 +39,13 @@ const DEFAULTS: Record<Kind, { en: string; fr: string }> = {
 /** Privacy / Terms page. Text is editable in Admin → Settings → Legal pages. */
 export default async function LegalPage({ kind, locale }: { kind: Kind; locale: string }) {
   const fr = locale === 'fr';
+  const L = await getL(locale);
   const [data, settings] = await Promise.all([getPageData(kind), getSettings()]);
   const body = data.body as Record<string, string> | undefined;
   const custom = body ? ((fr ? body.content_fr : body.content_en) || body.content_en || '') : '';
   const email = settings.email_main || 'info@ztfuniversity.com';
   const html = sanitizeRichText((custom || (fr ? DEFAULTS[kind].fr : DEFAULTS[kind].en)).replace(/\{email\}/g, email));
-  const title = kind === 'privacy' ? (fr ? 'Politique de confidentialité' : 'Privacy Policy') : (fr ? "Conditions d'utilisation" : 'Terms & Conditions');
+  const title = kind === 'privacy' ? (L('Privacy Policy', 'Politique de confidentialité')) : (L('Terms & Conditions', "Conditions d'utilisation"));
   const updated = body?.updated_at;
 
   return (
@@ -51,7 +53,7 @@ export default async function LegalPage({ kind, locale }: { kind: Kind; locale: 
       <CmsHero pageKey={kind} locale={locale} fallbackTitle={title} fallbackImage="/images/campus1.png" />
       <article className="py-12 sm:py-16 bg-white">
         <div className="max-w-3xl mx-auto px-4 sm:px-6">
-          {updated && <p className="text-sm text-gray-500 mb-6">{fr ? 'Dernière mise à jour :' : 'Last updated:'} {new Date(updated).toLocaleDateString(locale)}</p>}
+          {updated && <p className="text-sm text-gray-500 mb-6">{L('Last updated:', 'Dernière mise à jour :')} {new Date(updated).toLocaleDateString(locale)}</p>}
           <div className="prose-cms" dangerouslySetInnerHTML={{ __html: html }} />
         </div>
       </article>

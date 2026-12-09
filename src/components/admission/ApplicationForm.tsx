@@ -1,4 +1,6 @@
 'use client';
+import { numberLocale } from '@/lib/cms/format';
+import { useL } from '@/lib/i18n/useL';
 import { useState, useMemo, useId, Suspense } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
@@ -57,10 +59,11 @@ const ic = (hasError: boolean) =>
 function ApplicationFormInner({ catalog, academicYear, admissionsOpen, contactPhone }: Props) {
   const locale = useLocale();
   const isFr = locale === 'fr';
+  const L = useL();
   const uid = useId();
   const fid = (name: string) => `${uid}-${name}`;
   const searchParams = useSearchParams();
-  const f = (en: string, fr: string) => (isFr ? fr : en);
+  const f = L;
 
   // Pre-select from ?program=…&school=… (links from the programmes page)
   const preset = useMemo(() => {
@@ -226,7 +229,7 @@ function ApplicationFormInner({ catalog, academicYear, admissionsOpen, contactPh
               ${i < step ? 'bg-green-600 text-white' : i === step ? 'bg-[#C9A84C] text-[#0A1628] ring-4 ring-[#C9A84C]/20' : 'bg-gray-200 text-gray-600'}`}>
               {i < step ? '✓' : i + 1}
             </div>
-            <span className="text-[10px] sm:text-xs mt-1 text-center text-gray-600 truncate w-full">{isFr ? s.fr : s.en}</span>
+            <span className="text-[10px] sm:text-xs mt-1 text-center text-gray-600 truncate w-full">{L(s.en, s.fr)}</span>
           </li>
         ))}
       </ol>
@@ -324,7 +327,7 @@ function ApplicationFormInner({ catalog, academicYear, admissionsOpen, contactPh
                 <div key={key} className="border-2 border-dashed border-gray-300 rounded-xl p-4 hover:border-[#C9A84C] focus-within:border-[#C9A84C] transition">
                   <label htmlFor={fid(`file-${key}`)} className="flex flex-col items-center gap-2 cursor-pointer text-center">
                     <Upload className="w-6 h-6 text-gray-500" aria-hidden="true" />
-                    <span className="text-sm font-semibold text-gray-700">{isFr ? fr : en}</span>
+                    <span className="text-sm font-semibold text-gray-700">{L(en, fr)}</span>
                     {files[key] ? <span className="text-xs text-green-700 font-semibold">✓ {files[key]?.name}</span>
                       : <span className="text-xs text-gray-500">{f('Tap to choose a file', 'Touchez pour choisir un fichier')}</span>}
                   </label>
@@ -361,7 +364,7 @@ function ApplicationFormInner({ catalog, academicYear, admissionsOpen, contactPh
                 <p className="font-semibold">{isFr ? program.school_fr : program.school_en}</p>
                 <p className="mt-1">
                   {f('Annual tuition', 'Frais de scolarité annuels')}:{' '}
-                  <strong>{program.tuition ? `${new Intl.NumberFormat(isFr ? 'fr-FR' : 'en-US').format(program.tuition)} FCFA` : f('contact admissions', 'contactez les admissions')}</strong>
+                  <strong>{program.tuition ? `${new Intl.NumberFormat(numberLocale(locale)).format(program.tuition)} FCFA` : f('contact admissions', 'contactez les admissions')}</strong>
                 </p>
               </div>
             )}

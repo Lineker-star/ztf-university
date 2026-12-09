@@ -1,4 +1,5 @@
 'use client';
+import { useL } from '@/lib/i18n/useL';
 import { useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { useLocale } from 'next-intl';
@@ -12,6 +13,7 @@ type Variant = 'header' | 'banner' | 'tile' | 'inline';
 export default function InstallAppButton({ variant = 'header', className = '' }: { variant?: Variant; className?: string }) {
   const locale = useLocale();
   const fr = locale === 'fr';
+  const L = useL();
   const st = useInstallState();
   const { apkUrl, installEnabled, siteUrl } = useAppConfig();
   const [open, setOpen] = useState(false);
@@ -27,7 +29,7 @@ export default function InstallAppButton({ variant = 'header', className = '' }:
   }, [variant]);
 
   if (!installEnabled || st.standalone) return null;
-  const f = (en: string, frText: string) => (fr ? frText : en);
+  const f = L;
   const qrUrl = `${siteUrl || ''}/${locale}?install=1`;
 
   const install = async () => {

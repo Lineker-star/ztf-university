@@ -1,4 +1,5 @@
 'use client';
+import { useL } from '@/lib/i18n/useL';
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { ChevronDown, ArrowRight, GraduationCap, Wrench, Building2, Info } from 'lucide-react';
@@ -13,10 +14,11 @@ const fmt = (n: number | null, fr: boolean) =>
   n === null ? null : new Intl.NumberFormat(fr ? 'fr-FR' : 'en-US').format(n);
 
 function FeeCell({ amount, fr }: { amount: number | null; fr: boolean }) {
+  const L = useL();
   const v = fmt(amount, fr);
   return v
     ? <span className="font-bold text-[#8a6d27] whitespace-nowrap">{v} <span className="text-xs font-semibold">FCFA</span></span>
-    : <span className="text-gray-500 text-xs italic">{fr ? 'Nous contacter' : 'Contact us'}</span>;
+    : <span className="text-gray-500 text-xs italic">{L('Contact us', 'Nous contacter')}</span>;
 }
 
 /** Sort specialties A–Z, then by level order, so the levels of one specialty sit together. */
@@ -26,20 +28,21 @@ function sortByLevel(programs: Program[], levels: Level[]) {
 }
 
 function ProgramTable({ programs, fr, locale, levels, showDuration = true }: { programs: Program[]; fr: boolean; locale: string; levels: Level[]; showDuration?: boolean }) {
+  const L = useL();
   if (!programs.length) return null;
   const rows = sortByLevel(programs, levels);
   return (
     <div className="overflow-x-auto -mx-1">
       <table className="w-full text-sm min-w-[520px]">
-        <caption className="sr-only">{fr ? 'Programmes et frais' : 'Programmes and fees'}</caption>
+        <caption className="sr-only">{L('Programmes and fees', 'Programmes et frais')}</caption>
         <thead>
           <tr className="bg-gray-50 text-left">
-            <th scope="col" className="p-2.5 text-xs font-bold text-gray-600 uppercase">{fr ? 'Spécialité' : 'Specialty'}</th>
-            <th scope="col" className="p-2.5 text-xs font-bold text-gray-600 uppercase">{fr ? 'Diplôme' : 'Award'}</th>
-            {showDuration && <th scope="col" className="p-2.5 text-xs font-bold text-gray-600 uppercase">{fr ? 'Durée' : 'Duration'}</th>}
-            <th scope="col" className="p-2.5 text-xs font-bold text-gray-600 uppercase">{fr ? 'Niveau requis' : 'Entry level'}</th>
-            <th scope="col" className="p-2.5 text-xs font-bold text-gray-600 uppercase text-right">{fr ? 'Frais / an' : 'Fee / year'}</th>
-            <th scope="col" className="p-2.5"><span className="sr-only">{fr ? 'Postuler' : 'Apply'}</span></th>
+            <th scope="col" className="p-2.5 text-xs font-bold text-gray-600 uppercase">{L('Specialty', 'Spécialité')}</th>
+            <th scope="col" className="p-2.5 text-xs font-bold text-gray-600 uppercase">{L('Award', 'Diplôme')}</th>
+            {showDuration && <th scope="col" className="p-2.5 text-xs font-bold text-gray-600 uppercase">{L('Duration', 'Durée')}</th>}
+            <th scope="col" className="p-2.5 text-xs font-bold text-gray-600 uppercase">{L('Entry level', 'Niveau requis')}</th>
+            <th scope="col" className="p-2.5 text-xs font-bold text-gray-600 uppercase text-right">{L('Fee / year', 'Frais / an')}</th>
+            <th scope="col" className="p-2.5"><span className="sr-only">{L('Apply', 'Postuler')}</span></th>
           </tr>
         </thead>
         <tbody className="divide-y divide-gray-100">
@@ -47,7 +50,7 @@ function ProgramTable({ programs, fr, locale, levels, showDuration = true }: { p
             <tr key={p.id} className="hover:bg-[#C9A84C]/5">
               <th scope="row" className="p-2.5 text-[#0A1628] font-semibold text-left align-top">
                 {fr ? p.name_fr : p.name_en}
-                {p.is_online && <span className="ml-2 text-[10px] bg-blue-100 text-blue-800 font-bold px-1.5 py-0.5 rounded">{fr ? 'En ligne' : 'Online'}</span>}
+                {p.is_online && <span className="ml-2 text-[10px] bg-blue-100 text-blue-800 font-bold px-1.5 py-0.5 rounded">{L('Online', 'En ligne')}</span>}
                 {p.other_fees.length > 0 && (
                   <span className="block text-[11px] font-normal text-gray-500 mt-0.5">
                     + {p.other_fees.map(o => `${fr ? o.label_fr || o.label_en : o.label_en}: ${fmt(o.amount, fr)}`).join(' · ')}
@@ -62,17 +65,17 @@ function ProgramTable({ programs, fr, locale, levels, showDuration = true }: { p
                   </span>
                 ) : '—'}
               </td>
-              {showDuration && <td className="p-2.5 text-gray-700 align-top whitespace-nowrap">{p.duration_years ? `${p.duration_years} ${fr ? (p.duration_years > 1 ? 'ans' : 'an') : (p.duration_years > 1 ? 'yrs' : 'yr')}` : '—'}</td>}
+              {showDuration && <td className="p-2.5 text-gray-700 align-top whitespace-nowrap">{p.duration_years ? `${p.duration_years} ${p.duration_years > 1 ? L('yrs', 'ans') : L('yr', 'an')}` : '—'}</td>}
               <td className="p-2.5 text-gray-600 align-top text-xs">{(fr ? p.entry_requirement_fr : p.entry_requirement_en) || '—'}</td>
               <td className="p-2.5 text-right align-top">
                 <FeeCell amount={p.tuition_fee_xaf} fr={fr} />
-                {p.registration_fee_xaf ? <span className="block text-[11px] text-gray-500">{fr ? 'Inscription' : 'Registration'}: {fmt(p.registration_fee_xaf, fr)}</span> : null}
+                {p.registration_fee_xaf ? <span className="block text-[11px] text-gray-500">{L('Registration', 'Inscription')}: {fmt(p.registration_fee_xaf, fr)}</span> : null}
                 {(fr ? p.fee_notes_fr : p.fee_notes_en) && <span className="block text-[11px] text-gray-500 max-w-[220px] ml-auto">{fr ? p.fee_notes_fr : p.fee_notes_en}</span>}
               </td>
               <td className="p-2.5 text-right align-top">
                 <Link href={`/${locale}/admission/apply?program=${encodeURIComponent(p.id)}#apply-form`}
                   className="text-xs font-bold text-[#0A1628] underline decoration-[#C9A84C] underline-offset-2 hover:text-[#8a6d27] whitespace-nowrap">
-                  {fr ? 'Postuler' : 'Apply'}
+                  {L('Apply', 'Postuler')}
                 </Link>
               </td>
             </tr>
@@ -110,6 +113,7 @@ export default function SchoolsClient({ locale, tree, levels, preregistrationFee
   locale: string; tree: InstituteTree[]; levels: Level[]; preregistrationFee: number | null; feesNote: string;
 }) {
   const fr = locale === 'fr';
+  const L = useL();
   const [tab, setTab] = useState<Tab>('institutes');
   const [feeLevel, setFeeLevel] = useState('all');
   const usedLevels = levels.filter(l => tree.some(i => i.programs.some(p => p.level_code === l.code)));
@@ -145,7 +149,7 @@ export default function SchoolsClient({ locale, tree, levels, preregistrationFee
   return (
     <section className="py-10 sm:py-14 bg-gray-50">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div role="tablist" aria-label={fr ? 'Sections' : 'Sections'} className="flex gap-2 mb-8 sm:mb-10 overflow-x-auto pb-2 sm:justify-center snap-x">
+        <div role="tablist" aria-label={L('Sections', 'Sections')} className="flex gap-2 mb-8 sm:mb-10 overflow-x-auto pb-2 sm:justify-center snap-x">
           {tabs.map(t => {
             const Icon = t.icon;
             const active = tab === t.key;
@@ -156,7 +160,7 @@ export default function SchoolsClient({ locale, tree, levels, preregistrationFee
                   active ? 'bg-[#0A1628] text-white border-[#0A1628] shadow' : 'bg-white text-gray-700 border-gray-200 hover:border-[#C9A84C]'
                 }`}>
                 <Icon className="w-4 h-4" aria-hidden="true" />
-                {fr ? t.fr : t.en}
+                {L(t.en, t.fr)}
               </button>
             );
           })}
@@ -175,7 +179,7 @@ export default function SchoolsClient({ locale, tree, levels, preregistrationFee
                       <div className="min-w-0">
                         <div className="flex flex-wrap gap-1.5 mb-1">
                           <span className="text-xs font-bold px-2.5 py-0.5 rounded-full bg-[#C9A84C] text-[#0A1628]">{fr ? inst.code_fr : inst.code_en}</span>
-                          <span className={`text-xs font-semibold px-2.5 py-0.5 rounded-full ${c.chip}`}>{fr ? KIND_LABEL[inst.kind].fr : KIND_LABEL[inst.kind].en}</span>
+                          <span className={`text-xs font-semibold px-2.5 py-0.5 rounded-full ${c.chip}`}>{L(KIND_LABEL[inst.kind].en, KIND_LABEL[inst.kind].fr)}</span>
                         </div>
                         <h2 className="font-bold text-[#0A1628] font-heading text-base sm:text-lg leading-snug">{fr ? inst.name_fr : inst.name_en}</h2>
                       </div>
@@ -185,7 +189,7 @@ export default function SchoolsClient({ locale, tree, levels, preregistrationFee
                     )}
                     {inst.schools.length > 0 && (
                       <div className="mb-4">
-                        <p className="text-xs font-bold text-gray-500 uppercase tracking-wider mb-2">{fr ? 'Écoles rattachées' : 'Schools'}</p>
+                        <p className="text-xs font-bold text-gray-500 uppercase tracking-wider mb-2">{L('Schools', 'Écoles rattachées')}</p>
                         <ul className="space-y-1.5">
                           {inst.schools.map(s => (
                             <li key={s.id} className="flex items-start gap-2 text-sm text-gray-800">
@@ -196,10 +200,10 @@ export default function SchoolsClient({ locale, tree, levels, preregistrationFee
                       </div>
                     )}
                     <div className="mt-auto flex flex-wrap items-center justify-between gap-3 pt-3 border-t border-gray-100">
-                      <span className="text-xs text-gray-600">{inst.programs.length} {fr ? 'programme(s)' : 'programme(s)'}</span>
+                      <span className="text-xs text-gray-600">{inst.programs.length} {L('programme(s)', 'programme(s)')}</span>
                       <button type="button" onClick={() => { setTab('schools'); setTimeout(() => document.getElementById(inst.code_en.toLowerCase())?.scrollIntoView({ behavior: 'smooth' }), 60); }}
                         className="inline-flex items-center gap-1 text-[#0A1628] font-bold text-sm hover:gap-2 transition-all">
-                        {fr ? 'Écoles, filières & frais' : 'Schools, fields & fees'} <ArrowRight className="w-4 h-4" aria-hidden="true" />
+                        {L('Schools, fields & fees', 'Écoles, filières & frais')} <ArrowRight className="w-4 h-4" aria-hidden="true" />
                       </button>
                     </div>
                   </article>
@@ -209,12 +213,12 @@ export default function SchoolsClient({ locale, tree, levels, preregistrationFee
             {vocational.length > 0 && (
               <div className="mt-8 bg-[#0A1628] rounded-2xl p-6 sm:p-8 text-white flex flex-col md:flex-row gap-6 items-start md:items-center justify-between">
                 <div>
-                  <h2 className="text-xl font-bold font-heading mb-1">{fr ? 'Formation Professionnelle' : 'Vocational Training'}</h2>
+                  <h2 className="text-xl font-bold font-heading mb-1">{L('Vocational Training', 'Formation Professionnelle')}</h2>
                   <p className="text-gray-300 text-sm">{vocational.map(v => fr ? v.name_fr : v.name_en).join(' · ')}</p>
                 </div>
                 <button type="button" onClick={() => setTab('vocational')}
                   className="inline-flex items-center gap-2 bg-[#C9A84C] text-[#0A1628] font-bold px-6 py-3 rounded-xl hover:bg-[#E8C96A] transition flex-shrink-0">
-                  {fr ? 'Voir les spécialités & frais' : 'View specialties & fees'} <ArrowRight className="w-4 h-4" aria-hidden="true" />
+                  {L('View specialties & fees', 'Voir les spécialités & frais')} <ArrowRight className="w-4 h-4" aria-hidden="true" />
                 </button>
               </div>
             )}
@@ -234,11 +238,11 @@ export default function SchoolsClient({ locale, tree, levels, preregistrationFee
                   {inst.schools.map(s => (
                     <Disclosure key={s.id} id={`school-${s.id}`} defaultOpen={inst.schools.length === 1}
                       title={<><span aria-hidden="true" className="mr-2">{s.icon}</span>{fr ? s.name_fr : s.name_en}</>}
-                      meta={`${s.fields.length} ${fr ? 'filières' : 'fields'} · ${s.programs.length} ${fr ? 'programmes' : 'programmes'}`}>
+                      meta={`${s.fields.length} ${L('fields', 'filières')} · ${s.programs.length} ${L('programmes', 'programmes')}`}>
                       {(fr ? s.description_fr : s.description_en) && <p className="text-sm text-gray-600 mb-3">{fr ? s.description_fr : s.description_en}</p>}
                       {s.fields.length > 0 && (
                         <>
-                          <p className="text-xs font-bold text-gray-500 uppercase tracking-wider mb-2">{fr ? 'Filières / Domaines' : 'Fields / Domains'}</p>
+                          <p className="text-xs font-bold text-gray-500 uppercase tracking-wider mb-2">{L('Fields / Domains', 'Filières / Domaines')}</p>
                           <ul className="grid sm:grid-cols-2 gap-x-6 gap-y-1.5 mb-4">
                             {s.fields.map(fl => (
                               <li key={fl.id} className="flex gap-2 text-sm text-gray-700"><span className="text-[#A8893E] font-bold" aria-hidden="true">•</span>{fr ? fl.name_fr : fl.name_en}</li>
@@ -248,7 +252,7 @@ export default function SchoolsClient({ locale, tree, levels, preregistrationFee
                       )}
                       {s.programs.length > 0 && (
                         <>
-                          <p className="text-xs font-bold text-gray-500 uppercase tracking-wider mb-2">{fr ? 'Programmes & frais' : 'Programmes & fees'}</p>
+                          <p className="text-xs font-bold text-gray-500 uppercase tracking-wider mb-2">{L('Programmes & fees', 'Programmes & frais')}</p>
                           <ProgramTable programs={s.programs} fr={fr} locale={locale} levels={levels} />
                         </>
                       )}
@@ -267,16 +271,16 @@ export default function SchoolsClient({ locale, tree, levels, preregistrationFee
               <div className="text-sm text-gray-700 max-w-3xl">{feesNote}</div>
               {preregistrationFee && (
                 <div className="flex-shrink-0 text-center bg-[#C9A84C]/10 rounded-xl px-5 py-3">
-                  <p className="text-xs font-bold text-gray-600 uppercase">{fr ? 'Préinscription' : 'Pre-registration'}</p>
+                  <p className="text-xs font-bold text-gray-600 uppercase">{L('Pre-registration', 'Préinscription')}</p>
                   <p className="text-xl font-extrabold text-[#0A1628]">{fmt(preregistrationFee, fr)} FCFA</p>
                 </div>
               )}
             </div>
             {usedLevels.length > 1 && (
               <div>
-                <p id="fee-level-label" className="text-xs font-bold text-gray-600 uppercase tracking-wider mb-2">{fr ? 'Choisir le niveau' : 'Choose a level'}</p>
+                <p id="fee-level-label" className="text-xs font-bold text-gray-600 uppercase tracking-wider mb-2">{L('Choose a level', 'Choisir le niveau')}</p>
                 <div role="radiogroup" aria-labelledby="fee-level-label" className="flex gap-2 overflow-x-auto pb-1 -mx-1 px-1 snap-x">
-                  {[{ code: 'all', label: fr ? 'Tous les niveaux' : 'All levels' }, ...usedLevels.map(l => ({ code: l.code, label: levelShort(levels, l.code, locale) }))].map(o => (
+                  {[{ code: 'all', label: L('All levels', 'Tous les niveaux') }, ...usedLevels.map(l => ({ code: l.code, label: levelShort(levels, l.code, locale) }))].map(o => (
                     <button key={o.code} type="button" role="radio" aria-checked={feeLevel === o.code} onClick={() => setFeeLevel(o.code)}
                       className={`snap-start flex-shrink-0 px-4 py-2 rounded-full text-sm font-semibold border transition ${feeLevel === o.code ? 'bg-[#C9A84C] border-[#C9A84C] text-[#0A1628] shadow' : 'bg-white border-gray-200 text-gray-700 hover:border-[#C9A84C]'}`}>
                       {o.label}
@@ -296,7 +300,7 @@ export default function SchoolsClient({ locale, tree, levels, preregistrationFee
               return list.length > 0 && (
                 <Disclosure key={inst.id} id={`fees-${inst.id}`} defaultOpen
                   title={`${fr ? inst.code_fr : inst.code_en} — ${fr ? inst.name_fr : inst.name_en}`}
-                  meta={`${list.length} ${fr ? 'programmes' : 'programmes'}`}>
+                  meta={`${list.length} ${L('programmes', 'programmes')}`}>
                   <ProgramTable programs={list} fr={fr} locale={locale} levels={levels} showDuration={inst.kind !== 'vocational'} />
                 </Disclosure>
               );
@@ -307,7 +311,7 @@ export default function SchoolsClient({ locale, tree, levels, preregistrationFee
         {/* ── Vocational ── */}
         {tab === 'vocational' && (
           <div role="tabpanel" id="panel-vocational" aria-labelledby="tab-vocational" className="space-y-10">
-            {vocational.length === 0 && <p className="text-center text-gray-600">{fr ? 'Aucune formation pour le moment.' : 'No vocational programmes yet.'}</p>}
+            {vocational.length === 0 && <p className="text-center text-gray-600">{L('No vocational programmes yet.', 'Aucune formation pour le moment.')}</p>}
             {vocational.map(inst => {
               const c = colorOf(inst.color);
               return (
@@ -322,7 +326,7 @@ export default function SchoolsClient({ locale, tree, levels, preregistrationFee
                   <div className="space-y-3">
                     {inst.fields.map(fl => (
                       <Disclosure key={fl.id} id={`vf-${fl.id}`} title={fr ? fl.name_fr : fl.name_en}
-                        meta={`(${fl.programs.length} ${fr ? 'spécialités' : 'specialties'})`}>
+                        meta={`(${fl.programs.length} ${L('specialties', 'spécialités')})`}>
                         <ProgramTable programs={fl.programs} fr={fr} locale={locale} levels={levels} showDuration={false} />
                       </Disclosure>
                     ))}
@@ -339,7 +343,7 @@ export default function SchoolsClient({ locale, tree, levels, preregistrationFee
         <div className="mt-12 text-center">
           <Link href={`/${locale}/schools/programs`}
             className="inline-flex items-center gap-2 bg-[#C9A84C] text-[#0A1628] font-bold px-8 py-3.5 rounded-xl hover:bg-[#E8C96A] transition shadow">
-            {fr ? 'Rechercher un programme' : 'Search all programmes'} <ArrowRight className="w-5 h-5" aria-hidden="true" />
+            {L('Search all programmes', 'Rechercher un programme')} <ArrowRight className="w-5 h-5" aria-hidden="true" />
           </Link>
         </div>
       </div>

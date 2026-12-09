@@ -1,6 +1,7 @@
 export const revalidate = 300;
 
 
+import { getL } from '@/lib/i18n/getL';
 import Image from 'next/image';
 import Link from 'next/link';
 import { ChevronRight, BookOpen, Award, Microscope, Download } from 'lucide-react';
@@ -8,6 +9,7 @@ import { ChevronRight, BookOpen, Award, Microscope, Download } from 'lucide-reac
 export default async function AcademicProfilesPage({ params }: { params: Promise<{ locale: string }> }) {
   const { locale } = await params;
   const isFr = locale === 'fr';
+  const L = await getL(locale);
 
   const profiles = [
     {
@@ -50,7 +52,7 @@ export default async function AcademicProfilesPage({ params }: { params: Promise
           <div className="absolute inset-0 bg-[#0A1628]/70" />
           <div className="relative h-full flex flex-col items-center justify-center text-center px-4">
             <h1 className="text-3xl md:text-4xl font-bold text-white font-heading mb-2">
-              {isFr ? 'Profils Académiques' : 'Academic Profiles'}
+              {L('Academic Profiles', 'Profils Académiques')}
             </h1>
           </div>
         </div>
@@ -59,11 +61,11 @@ export default async function AcademicProfilesPage({ params }: { params: Promise
       {/* Breadcrumb */}
       <div className="bg-gray-50 border-b border-gray-100">
         <div className="max-w-7xl mx-auto px-4 py-3 flex items-center gap-2 text-sm text-gray-500">
-          <Link href={`/${locale}`} className="hover:text-[#C9A84C] transition">{isFr ? 'Accueil' : 'Home'}</Link>
+          <Link href={`/${locale}`} className="hover:text-[#C9A84C] transition">{L('Home', 'Accueil')}</Link>
           <ChevronRight className="w-4 h-4" />
-          <Link href={`/${locale}/faculty`} className="hover:text-[#C9A84C] transition">{isFr ? 'Corps Enseignant' : 'Faculty'}</Link>
+          <Link href={`/${locale}/faculty`} className="hover:text-[#C9A84C] transition">{L('Faculty', 'Corps Enseignant')}</Link>
           <ChevronRight className="w-4 h-4" />
-          <span className="text-[#0A1628] font-semibold">{isFr ? 'Profils Académiques' : 'Academic Profiles'}</span>
+          <span className="text-[#0A1628] font-semibold">{L('Academic Profiles', 'Profils Académiques')}</span>
         </div>
       </div>
 
@@ -82,7 +84,7 @@ export default async function AcademicProfilesPage({ params }: { params: Promise
                     <div className="flex items-center gap-2 mt-3 justify-center sm:justify-start">
                       <div className="bg-[#C9A84C]/10 text-[#C9A84C] text-sm font-bold px-4 py-1.5 rounded-full flex items-center gap-2">
                         <BookOpen className="w-4 h-4" />
-                        {p.publications}+ {isFr ? 'Publications' : 'Publications'}
+                        {p.publications}+ {L('Publications', 'Publications')}
                       </div>
                     </div>
                   </div>
@@ -93,7 +95,7 @@ export default async function AcademicProfilesPage({ params }: { params: Promise
                 <div>
                   <h3 className="font-bold text-[#0A1628] font-heading mb-3 flex items-center gap-2">
                     <Award className="w-4 h-4 text-[#C9A84C]" />
-                    {isFr ? 'Qualifications' : 'Qualifications'}
+                    {L('Qualifications', 'Qualifications')}
                   </h3>
                   <ul className="space-y-1.5">
                     {p.qualifications.map(q => (
@@ -105,7 +107,7 @@ export default async function AcademicProfilesPage({ params }: { params: Promise
 
                   <h3 className="font-bold text-[#0A1628] font-heading mb-3 mt-6 flex items-center gap-2">
                     <Microscope className="w-4 h-4 text-[#C9A84C]" />
-                    {isFr ? 'Spécialisations' : 'Specializations'}
+                    {L('Specializations', 'Spécialisations')}
                   </h3>
                   <div className="flex flex-wrap gap-2">
                     {p.specializations.map(s => (
@@ -116,14 +118,14 @@ export default async function AcademicProfilesPage({ params }: { params: Promise
 
                 <div>
                   <h3 className="font-bold text-[#0A1628] font-heading mb-3">
-                    {isFr ? 'Recherche' : 'Research'}
+                    {L('Research', 'Recherche')}
                   </h3>
                   <p className="text-gray-600 text-sm leading-relaxed mb-5">
                     {isFr ? p.research_fr : p.research_en}
                   </p>
 
                   <h3 className="font-bold text-[#0A1628] font-heading mb-3">
-                    {isFr ? 'Points Notables' : 'Notable'}
+                    {L('Notable', 'Points Notables')}
                   </h3>
                   <p className="text-gray-600 text-sm leading-relaxed mb-5">
                     {isFr ? p.notable_fr : p.notable_en}
@@ -131,7 +133,7 @@ export default async function AcademicProfilesPage({ params }: { params: Promise
 
                   <button className="inline-flex items-center gap-2 border border-[#0A1628] text-[#0A1628] text-sm font-semibold px-5 py-2 rounded-xl hover:bg-[#0A1628] hover:text-white transition opacity-60 cursor-not-allowed">
                     <Download className="w-4 h-4" />
-                    {isFr ? 'Télécharger CV (À venir)' : 'Download CV (Coming soon)'}
+                    {L('Download CV (Coming soon)', 'Télécharger CV (À venir)')}
                   </button>
                 </div>
               </div>

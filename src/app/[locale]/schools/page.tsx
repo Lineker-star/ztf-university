@@ -1,3 +1,4 @@
+import { getL } from '@/lib/i18n/getL';
 import type { Metadata } from 'next';
 import { getAcademicStructure, getSettings } from '@/lib/cms';
 import { buildTree } from '@/lib/cms/academic';
@@ -19,6 +20,7 @@ export async function generateMetadata({ params }: { params: Promise<{ locale: s
 export default async function SchoolsPage({ params }: { params: Promise<{ locale: string }> }) {
   const { locale } = await params;
   const isFr = locale === 'fr';
+  const L = await getL(locale);
   const [academic, settings] = await Promise.all([getAcademicStructure(), getSettings()]);
   const tree = buildTree(academic);
 
@@ -27,16 +29,17 @@ export default async function SchoolsPage({ params }: { params: Promise<{ locale
   const vocational = tree.filter(i => i.kind === 'vocational').length;
   const schoolCount = academic.schools.filter(s => tree.find(i => i.id === s.institute_id)?.kind === 'higher_institute').length;
 
-  const subtitle = isFr
-    ? `${higher} Instituts Supérieurs${standalone ? ` + ${standalone} École Spécialisée` : ''} · ${schoolCount} Écoles · ${vocational} Instituts de Formation Professionnelle`
-    : `${higher} Higher Institutes${standalone ? ` + ${standalone} Specialist School` : ''} · ${schoolCount} Schools · ${vocational} Vocational Training Institutes`;
+  const subtitle = [
+    `${higher} ${L('Higher Institutes', 'Instituts Supérieurs')}`,
+    standalone ? `+ ${standalone} ${L('Specialist School', 'École Spécialisée')}` : '',
+  ].filter(Boolean).join(' ') + ` · ${schoolCount} ${L('Schools', 'Écoles')} · ${vocational} ${L('Vocational Training Institutes', 'Instituts de Formation Professionnelle')}`;
 
   return (
     <>
       <CmsHero
         pageKey="schools"
         locale={locale}
-        fallbackTitle={isFr ? 'Nos Écoles & Instituts Supérieurs' : 'Our Schools & Higher Institutes'}
+        fallbackTitle={L('Our Schools & Higher Institutes', 'Nos Écoles & Instituts Supérieurs')}
         fallbackSubtitle={subtitle}
         fallbackImage="/images/3.jpg"
       />

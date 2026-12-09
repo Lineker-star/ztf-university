@@ -1,17 +1,19 @@
+import { useL } from '@/lib/i18n/useL';
 import { MapPin, Phone, Mail, Clock } from 'lucide-react';
 import type { FooterContact } from '@/components/layout/Footer';
 
 export default function ContactStrip({ contact, locale }: { contact: FooterContact; locale: string }) {
   const fr = locale === 'fr';
+  const L = useL();
   const items = [
-    { icon: MapPin, label: fr ? 'Adresse' : 'Location', lines: [contact.address] },
-    { icon: Phone, label: fr ? 'Téléphone' : 'Phone', lines: contact.phones.slice(0, 2), href: (v: string) => `tel:${v.replace(/[^\d+]/g, '')}` },
+    { icon: MapPin, label: L('Location', 'Adresse'), lines: [contact.address] },
+    { icon: Phone, label: L('Phone', 'Téléphone'), lines: contact.phones.slice(0, 2), href: (v: string) => `tel:${v.replace(/[^\d+]/g, '')}` },
     { icon: Mail, label: 'Email', lines: contact.emails.slice(0, 1), href: (v: string) => `mailto:${v}` },
-    { icon: Clock, label: fr ? 'Horaires' : 'Office Hours', lines: [contact.hours] },
+    { icon: Clock, label: L('Office Hours', 'Horaires'), lines: [contact.hours] },
   ].filter(i => i.lines.some(Boolean));
 
   return (
-    <section className="py-12 bg-[#0A1628] border-t border-white/10" aria-label={fr ? 'Coordonnées' : 'Contact details'}>
+    <section className="py-12 bg-[#0A1628] border-t border-white/10" aria-label={L('Contact details', 'Coordonnées')}>
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6 text-white">
           {items.map(({ icon: Icon, label, lines, href }) => (

@@ -1,4 +1,5 @@
 'use client';
+import { useL } from '@/lib/i18n/useL';
 import { useLocale } from 'next-intl';
 import { useEffect, useRef, useState } from 'react';
 import type { HomeStat } from '@/lib/cms/types';
@@ -33,10 +34,11 @@ function CountUp({ value }: { value: string }) {
 /** Key figures — edited in Admin → Home page → Statistics. */
 export default function StatsSection({ stats }: { stats: HomeStat[] }) {
   const fr = useLocale() === 'fr';
+  const L = useL();
   if (!stats.length) return null;
   const cols = stats.length >= 6 ? 'lg:grid-cols-6' : stats.length === 5 ? 'lg:grid-cols-5' : 'lg:grid-cols-4';
   return (
-    <section className="bg-[#0A1628] py-6 sm:py-12 border-y border-[#C9A84C]/20" aria-label={fr ? 'Chiffres clés' : 'Key figures'}>
+    <section className="bg-[#0A1628] py-6 sm:py-12 border-y border-[#C9A84C]/20" aria-label={L('Key figures', 'Chiffres clés')}>
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <dl className={`grid grid-cols-2 md:grid-cols-3 ${cols} gap-6 text-center`}>
           {stats.map((s, i) => (

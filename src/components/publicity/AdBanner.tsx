@@ -1,4 +1,5 @@
 'use client';
+import { useL } from '@/lib/i18n/useL';
 import { useEffect } from 'react';
 import Image from 'next/image';
 import Link from 'next/link';
@@ -12,17 +13,18 @@ import { isOptimizable } from '@/lib/utils';
  */
 export default function AdBanner({ ads, locale, className = '' }: { ads: Ad[]; locale: string; className?: string }) {
   const fr = locale === 'fr';
+  const L = useL();
   useEffect(() => { ads.forEach(a => trackAd(a.id, 'impression')); }, [ads]);
   if (!ads.length) return null;
 
   return (
-    <section aria-label={fr ? 'Annonces' : 'Promotions'} className={`py-8 sm:py-10 ${className}`}>
+    <section aria-label={L('Promotions', 'Annonces')} className={`py-8 sm:py-10 ${className}`}>
       <div className={`max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 grid gap-5 ${ads.length > 1 ? 'md:grid-cols-2' : ''}`}>
         {ads.map(ad => {
           const theme = themeOf(ad.theme);
           const title = fr ? ad.title_fr : ad.title_en;
           const body = fr ? ad.body_fr : ad.body_en;
-          const cta = (fr ? ad.cta_label_fr : ad.cta_label_en) || (fr ? 'En savoir plus' : 'Learn more');
+          const cta = (fr ? ad.cta_label_fr : ad.cta_label_en) || (L('Learn more', 'En savoir plus'));
           const href = localizeHref(ad.link_url, locale);
           const linkProps = {
             href, onClick: () => trackAd(ad.id, 'click'),

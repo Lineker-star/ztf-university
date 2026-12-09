@@ -1,4 +1,5 @@
 'use client';
+import { useL } from '@/lib/i18n/useL';
 import { useState } from 'react';
 import { Send, CheckCircle } from 'lucide-react';
 
@@ -13,6 +14,7 @@ const SUBJECTS = [
 
 export default function ContactForm({ locale = 'en' }: { locale?: string }) {
   const isFr = locale === 'fr';
+  const L = useL();
   const [form, setForm] = useState({ name: '', email: '', phone: '', subject: '', message: '', website: '' });
   const [errorMsg, setErrorMsg] = useState('');
   const [status, setStatus] = useState<'idle' | 'sending' | 'success' | 'error'>('idle');
@@ -36,19 +38,19 @@ export default function ContactForm({ locale = 'en' }: { locale?: string }) {
       <div role="status" className="bg-green-50 rounded-2xl p-10 text-center border border-green-200">
         <CheckCircle className="w-16 h-16 text-green-500 mx-auto mb-4" aria-hidden="true" />
         <p className="font-bold text-green-800 text-lg">
-          {isFr ? 'Message envoyé !' : 'Message sent!'}
+          {L('Message sent!', 'Message envoyé !')}
         </p>
         <p className="text-green-700 text-sm mt-2">
-          {isFr ? "Nous répondrons dans 24–48 heures." : "We'll reply within 24–48 hours."}
+          {L("We'll reply within 24–48 hours.", "Nous répondrons dans 24–48 heures.")}
         </p>
         <button type="button" onClick={() => setStatus('idle')} className="mt-4 text-sm text-gray-500 hover:text-[#C9A84C] transition">
-          {isFr ? 'Envoyer un autre message' : 'Send another message'}
+          {L('Send another message', 'Envoyer un autre message')}
         </button>
       </div>
     );
   }
 
-  const f = (en: string, fr: string) => isFr ? fr : en;
+  const f = L;
 
   return (
     <form onSubmit={handleSubmit} className="space-y-5" noValidate={false}>
@@ -83,7 +85,7 @@ export default function ContactForm({ locale = 'en' }: { locale?: string }) {
             className="w-full border border-gray-200 rounded-xl px-4 py-3 text-sm focus:border-[#C9A84C] outline-none">
             <option value="">{f('Select a subject', 'Choisir un objet')}</option>
             {SUBJECTS.map(s => (
-              <option key={s.en} value={s.en}>{isFr ? s.fr : s.en}</option>
+              <option key={s.en} value={s.en}>{L(s.en, s.fr)}</option>
             ))}
           </select>
         </div>

@@ -1,3 +1,4 @@
+import { getL } from '@/lib/i18n/getL';
 import type { Metadata } from 'next';
 import { ExternalLink, FileText } from 'lucide-react';
 import ResearchPageClient from './ResearchPageClient';
@@ -23,13 +24,14 @@ const doiUrl = (d: string) => (!d ? '' : /^https?:/i.test(d) ? d : `https://doi.
 export default async function ResearchPage({ params }: { params: Promise<{ locale: string }> }) {
   const { locale } = await params;
   const fr = locale === 'fr';
+  const L = await getL(locale);
   const [research, page] = await Promise.all([getResearch(), getPageData('research')]);
 
   return (
     <>
       <CmsHero pageKey="research" locale={locale} fallbackImage="/images/2.jpg"
-        fallbackTitle={fr ? 'Recherche & Innovation' : 'Research & Innovation'}
-        fallbackSubtitle={fr ? 'Faire avancer la connaissance en Afrique Centrale' : 'Advancing Knowledge in Central Africa'} />
+        fallbackTitle={L('Research & Innovation', 'Recherche & Innovation')}
+        fallbackSubtitle={L('Advancing Knowledge in Central Africa', 'Faire avancer la connaissance en Afrique Centrale')} />
       <ResearchPageClient locale={locale}
         areas={items(page.areas, DEFAULT_RESEARCH_AREAS)}
         innovations={items(page.products, DEFAULT_INNOVATIONS)}
@@ -37,7 +39,7 @@ export default async function ResearchPage({ params }: { params: Promise<{ local
       {research.length > 0 && (
         <section className="py-16 bg-white" aria-labelledby="pubs-heading">
           <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8">
-            <h2 id="pubs-heading" className="text-2xl md:text-3xl font-bold text-[#0A1628] font-heading mb-8">{fr ? 'Publications récentes' : 'Recent Publications'}</h2>
+            <h2 id="pubs-heading" className="text-2xl md:text-3xl font-bold text-[#0A1628] font-heading mb-8">{L('Recent Publications', 'Publications récentes')}</h2>
             <ol className="space-y-4">
               {research.map(r => {
                 const link = safeUrl(r.pdf_url) || doiUrl(r.doi);

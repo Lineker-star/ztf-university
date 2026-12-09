@@ -1,4 +1,5 @@
 'use client';
+import { useL } from '@/lib/i18n/useL';
 import Link from 'next/link';
 import Image from 'next/image';
 import { useTranslations, useLocale } from 'next-intl';
@@ -15,19 +16,20 @@ export default function HeroSection({ title, subtitle, slides, overlay, interval
   const t = useTranslations('hero');
   const locale = useLocale();
   const fr = locale === 'fr';
+  const L = useL();
   const reduce = useReducedMotion();
   const fade = (delay: number, y = 20) => reduce ? {} : { initial: { opacity: 0, y }, animate: { opacity: 1, y: 0 }, transition: { delay } };
 
   return (
-    <HeroSlideshow slides={slides} overlayOpacity={overlay ?? 0.72} intervalMs={intervalMs} label={fr ? 'Diapositive' : 'Slide'}>
+    <HeroSlideshow slides={slides} overlayOpacity={overlay ?? 0.72} intervalMs={intervalMs} label={L('Slide', 'Diapositive')}>
       <div className="absolute top-0 left-0 w-full h-1 bg-gradient-to-r from-transparent via-[#C9A84C] to-transparent z-10" />
       <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 pt-20 sm:pt-32 pb-12 sm:pb-20 text-center">
         <motion.div {...fade(0.2, -20)}
           className="inline-flex items-center gap-2 bg-[#C9A84C] text-[#0A1628] font-bold text-xs sm:text-sm px-4 sm:px-5 py-2 rounded-full mb-4 sm:mb-6">
           <GraduationCap className="w-4 h-4" aria-hidden="true" />
           {admissionsOpen
-            ? (fr ? `Admissions ${academicYear} ouvertes` : `Admissions for ${academicYear} are now open`)
-            : (fr ? `Année académique ${academicYear}` : `Academic year ${academicYear}`)}
+            ? (L('Admissions for {academicYear} are now open', 'Admissions {academicYear} ouvertes').replace('{academicYear}', String(academicYear)))
+            : (L('Academic year {academicYear}', 'Année académique {academicYear}').replace('{academicYear}', String(academicYear)))}
         </motion.div>
 
         <motion.h1 {...fade(0.3, 30)} className="text-3xl sm:text-4xl md:text-5xl lg:text-6xl font-bold text-white font-heading mb-2 leading-tight text-balance">
@@ -45,7 +47,7 @@ export default function HeroSection({ title, subtitle, slides, overlay, interval
         </motion.p>
 
         <motion.figure {...fade(0.55, 0)} className="hidden sm:flex mb-7 max-w-2xl mx-auto flex-col sm:flex-row items-center gap-4 p-4 border-l-4 border-[#C9A84C] bg-black/25 rounded-r-xl text-left">
-          <Image src="/images/Founder.jpeg" alt={fr ? 'Prof. Zacharias Tanee Fomum, fondateur' : 'Prof. Zacharias Tanee Fomum, founder'}
+          <Image src="/images/Founder.jpeg" alt={L('Prof. Zacharias Tanee Fomum, founder', 'Prof. Zacharias Tanee Fomum, fondateur')}
             width={72} height={72} className="rounded-full border-2 border-[#C9A84C] object-cover w-[72px] h-[72px] flex-shrink-0" />
           <div>
             <blockquote className="text-gray-100 italic text-sm leading-relaxed">&ldquo;{t('quote')}&rdquo;</blockquote>

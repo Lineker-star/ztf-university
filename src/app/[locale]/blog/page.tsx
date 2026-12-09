@@ -1,3 +1,4 @@
+import { getL } from '@/lib/i18n/getL';
 import type { Metadata } from 'next';
 import BlogPageClient from './BlogPageClient';
 import CmsHero from '@/components/shared/CmsHero';
@@ -14,12 +15,13 @@ export async function generateMetadata({ params }: { params: Promise<{ locale: s
 export default async function BlogPage({ params }: { params: Promise<{ locale: string }> }) {
   const { locale } = await params;
   const fr = locale === 'fr';
+  const L = await getL(locale);
   const [posts, ads] = await Promise.all([getBlogPosts(), getAds()]);
   return (
     <>
       <CmsHero pageKey="blog" locale={locale} fallbackImage="/images/4.jpg"
-        fallbackTitle={fr ? 'Blog & Actualités' : 'Blog & News'}
-        fallbackSubtitle={fr ? "Les dernières nouvelles de l'Institut Universitaire ZTF" : 'Latest updates from ZTF University Institute'} />
+        fallbackTitle={L('Blog & News', 'Blog & Actualités')}
+        fallbackSubtitle={L('Latest updates from ZTF University Institute', "Les dernières nouvelles de l'Institut Universitaire ZTF")} />
       <AdBanner ads={adsFor(ads, 'page_top', 'blog')} locale={locale} />
       <BlogPageClient locale={locale} posts={posts} />
     </>

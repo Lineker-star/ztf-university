@@ -1,0 +1,10 @@
+[
+  {
+    "relation": ["delegate_permission/common.handle_all_urls"],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "com.ztfuniversity.app",
+      "sha256_cert_fingerprints": ["16:01:F9:71:A9:FE:7C:42:10:23:92:55:31:97:6F:94:DB:2D:BA:9A:07:5F:BB:25:0A:F9:9C:68:92:4A:95:C9"]
+    }
+  }
+]

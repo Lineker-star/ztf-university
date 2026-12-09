@@ -11,7 +11,7 @@
 import { unstable_cache } from 'next/cache';
 import en from '@/messages/en.json';
 import {
-  getAcademicStructure, getBlogPosts, getFaculty, getPageData, getPhones, getResearch, getSettings,
+  getAcademicStructureRaw as getAcademicStructure, getBlogPostsRaw as getBlogPosts, getFacultyRaw as getFaculty, getPageDataRaw as getPageData, getPhones, getResearchRaw as getResearch, getSettingsRaw as getSettings,
 } from '@/lib/cms';
 import { createPublicClient } from '@/lib/supabase/public';
 import { buildTree } from '@/lib/cms/academic';

@@ -11,11 +11,14 @@
  * which calls /api/admin/revalidate).
  */
 import { cache } from 'react';
+import { getLocale } from 'next-intl/server';
+import { isMtLocale, localizeDeep } from '@/lib/i18n/translate';
 import { createPublicClient } from '@/lib/supabase/public';
 import {
   SEED_INSTITUTES, SEED_SCHOOLS, SEED_VOCATIONAL_FIELDS, SEED_PROGRAMS,
 } from '@/data/academic';
 import { FALLBACK_POSTS } from '@/data/blog';
+import { numberLocale } from './format';
 import { DEFAULT_LEVELS, levelCodeFromLabel, parseLevelRow, type Level } from './levels';
 import { DEFAULT_SETTINGS, DEFAULT_STATS, DEFAULT_PARTNERS, SOCIAL_PLATFORMS } from './defaults';
 import type {
@@ -50,7 +53,7 @@ async function safeSelect(table: string, build?: (q: ReturnType<NonNullable<Retu
 
 // ─── Settings ────────────────────────────────────────────────────────────────
 
-export const getSettings = cache(async (): Promise<Settings> => {
+export const getSettingsRaw = cache(async (): Promise<Settings> => {
   const rows = await safeSelect('cms_site_settings', q => q.select('key, value'));
   const merged: Settings = { ...DEFAULT_SETTINGS };
   if (rows) {
@@ -93,7 +96,7 @@ export function whatsappHref(settings: Settings): string {
 
 export function formatFee(amount: number | null | undefined, locale: string): string {
   if (amount === null || amount === undefined) return '';
-  return new Intl.NumberFormat(locale === 'fr' ? 'fr-FR' : 'en-US').format(amount);
+  return new Intl.NumberFormat(numberLocale(locale)).format(amount);
 }
 
 export function getHomeStats(settings: Settings): HomeStat[] {
@@ -150,7 +153,7 @@ function parseFees(v: unknown): FeeItem[] {
     .filter(x => x.label_en && x.amount > 0);
 }
 
-export const getAcademicStructure = cache(async (): Promise<AcademicStructure> => {
+export const getAcademicStructureRaw = cache(async (): Promise<AcademicStructure> => {
   const order = (q: ReturnType<NonNullable<ReturnType<typeof createPublicClient>>['from']>) =>
     q.select('*').eq('is_active', true).order('display_order', { ascending: true });
   const [instRows, schoolRows, fieldRows, programRows, levelRows] = await Promise.all([
@@ -225,7 +228,7 @@ export const getSocialLinks = cache(async (): Promise<SocialLink[]> => {
     }));
   }
   // Fallback: the *_url keys from Site Settings.
-  const settings = await getSettings();
+  const settings = await getSettingsRaw();
   return SOCIAL_PLATFORMS
     .map((p, idx) => ({ p, idx, url: settings[`${p.key}_url`] || '' }))
     .filter(x => x.url)
@@ -237,7 +240,7 @@ export const getSocialLinks = cache(async (): Promise<SocialLink[]> => {
 
 // ─── Publicity / ads ────────────────────────────────────────────────────────
 
-export const getAds = cache(async (): Promise<Ad[]> => {
+export const getAdsRaw = cache(async (): Promise<Ad[]> => {
   const now = new Date().toISOString();
   const rows = await safeSelect('cms_ads', q =>
     q.select('*').eq('is_active', true).order('display_order', { ascending: true }));
@@ -253,7 +256,7 @@ export const getAds = cache(async (): Promise<Ad[]> => {
 
   // Legacy announcement bar from Site Settings → Home page.
   if (!ads.some(a => a.placement === 'announcement_bar')) {
-    const s = await getSettings();
+    const s = await getSettingsRaw();
     if (s.announcement_enabled === 'true' && s.announcement_text_en) {
       ads.unshift({
         id: 'legacy-announcement', title_en: s.announcement_text_en, title_fr: s.announcement_text_fr || s.announcement_text_en,
@@ -270,7 +273,7 @@ export function adsFor(ads: Ad[], placement: Ad['placement'], page?: string): Ad
   return ads.filter(a => a.placement === placement && (!page || a.pages.length === 0 || a.pages.includes(page)));
 }
 
-export const getAnnouncements = cache(async (): Promise<Announcement[]> => {
+export const getAnnouncementsRaw = cache(async (): Promise<Announcement[]> => {
   const now = new Date().toISOString();
   const rows = await safeSelect('cms_announcements', q =>
     q.select('*').eq('is_active', true).eq('show_on_home', true).order('created_at', { ascending: false }));
@@ -307,7 +310,7 @@ function mapPost(r: Row): BlogPostSummary {
   };
 }
 
-export const getBlogPosts = cache(async (): Promise<BlogPostSummary[]> => {
+export const getBlogPostsRaw = cache(async (): Promise<BlogPostSummary[]> => {
   const rows = await safeSelect('cms_blog_posts', q =>
     q.select('*').eq('is_published', true).order('published_at', { ascending: false, nullsFirst: false }));
   if (rows && rows.length) return rows.map(mapPost);
@@ -321,7 +324,7 @@ export const getBlogPost = cache(async (slug: string): Promise<BlogPostSummary |
 
 // ─── Faculty ────────────────────────────────────────────────────────────────
 
-export const getFaculty = cache(async (): Promise<FacultyMember[]> => {
+export const getFacultyRaw = cache(async (): Promise<FacultyMember[]> => {
   const rows = await safeSelect('cms_faculty', q =>
     q.select('*').eq('is_active', true).order('display_order', { ascending: true }));
   return (rows || []).map(r => {
@@ -339,7 +342,7 @@ export const getFaculty = cache(async (): Promise<FacultyMember[]> => {
 
 // ─── Gallery ────────────────────────────────────────────────────────────────
 
-export const getGallery = cache(async (): Promise<GalleryImage[] | null> => {
+export const getGalleryRaw = cache(async (): Promise<GalleryImage[] | null> => {
   const rows = await safeSelect('cms_gallery', q => q.select('*').order('display_order', { ascending: true }));
   if (!rows || rows.length === 0) return null;
   return rows.filter(r => str(r.image_url) && r.is_active !== false).map(r => ({
@@ -350,7 +353,7 @@ export const getGallery = cache(async (): Promise<GalleryImage[] | null> => {
 
 // ─── Page content (About, Privacy, Terms…) ─────────────────────────────────
 
-export const getPageContent = cache(async (page: string): Promise<Record<string, { en: string; fr: string }>> => {
+export const getPageContentRaw = cache(async (page: string): Promise<Record<string, { en: string; fr: string }>> => {
   const rows = await safeSelect('cms_page_content', q => q.select('*').eq('page', page));
   const out: Record<string, { en: string; fr: string }> = {};
   for (const r of rows || []) {
@@ -368,7 +371,7 @@ export interface HeroData {
   slideshow: string[]; interval_ms: number;
 }
 
-export const getHero = cache(async (pageKey: string): Promise<HeroData | null> => {
+export const getHeroRaw = cache(async (pageKey: string): Promise<HeroData | null> => {
   const rows = await safeSelect('cms_hero_sections', q => q.select('*').eq('page_key', pageKey).limit(1));
   const r = rows?.[0];
   if (!r || r.is_active === false) return null;
@@ -407,7 +410,7 @@ export function getMediaVideos(settings: Settings): MediaVideo[] {
 }
 
 /** Structured page sections saved by the admin editors (cms_page_content.data JSON). */
-export const getPageData = cache(async (page: string): Promise<Record<string, Row>> => {
+export const getPageDataRaw = cache(async (page: string): Promise<Record<string, Row>> => {
   const rows = await safeSelect('cms_page_content', q => q.select('section, data').eq('page', page));
   const out: Record<string, Row> = {};
   for (const r of rows || []) {
@@ -425,7 +428,7 @@ export interface ResearchItem {
   authors: string; category: string; journal: string; doi: string; pdf_url: string; date: string;
 }
 
-export const getResearch = cache(async (): Promise<ResearchItem[]> => {
+export const getResearchRaw = cache(async (): Promise<ResearchItem[]> => {
   const rows = await safeSelect('cms_research', q => q.select('*').order('publication_date', { ascending: false, nullsFirst: false }));
   return (rows || []).filter(r => r.is_active !== false).map(r => ({
     id: str(r.id), title_en: str(r.title_en), title_fr: str(r.title_fr) || str(r.title_en),
@@ -435,3 +438,31 @@ export const getResearch = cache(async (): Promise<ResearchItem[]> => {
     doi: str(r.doi) || str(r.doi_url), pdf_url: str(r.pdf_url), date: str(r.publication_date) || str(r.published_date),
   }));
 });
+
+// ─── Localised getters (es, de, pt, zh, ar, ko, nl, ru get translated *_en texts) ───
+
+/** Single-language settings shown to visitors: translated like the *_en ones. */
+const SETTINGS_TEXT_KEYS = ['address', 'office_hours', 'footer_about', 'copyright_text'];
+export const getSettings = cache(async (): Promise<Settings> => {
+  const raw = await getSettingsRaw();
+  const s: Settings = { ...raw };
+  for (const k of SETTINGS_TEXT_KEYS) if (!s[`${k}_en`] && s[k]) s[`${k}_en`] = s[k];
+  return localize(s);
+});
+export const getAcademicStructure = cache(async (): Promise<AcademicStructure> => localize(await getAcademicStructureRaw()));
+export const getAds = cache(async (): Promise<Ad[]> => localize(await getAdsRaw()));
+export const getAnnouncements = cache(async (): Promise<Announcement[]> => localize(await getAnnouncementsRaw()));
+export const getBlogPosts = cache(async (): Promise<BlogPostSummary[]> => localize(await getBlogPostsRaw()));
+export const getFaculty = cache(async (): Promise<FacultyMember[]> => localize(await getFacultyRaw()));
+export const getGallery = cache(async (): Promise<GalleryImage[] | null> => localize(await getGalleryRaw()));
+export const getPageContent = cache(async (page: string): Promise<Record<string, { en: string; fr: string }>> => localize(await getPageContentRaw(page)));
+export const getHero = cache(async (pageKey: string): Promise<HeroData | null> => localize(await getHeroRaw(pageKey)));
+export const getPageData = cache(async (page: string): Promise<Record<string, Row>> => localize(await getPageDataRaw(page)));
+export const getResearch = cache(async (): Promise<ResearchItem[]> => localize(await getResearchRaw()));
+
+async function localize<T>(data: T): Promise<T> {
+  let locale = 'en';
+  try { locale = await getLocale(); } catch { return data; }
+  if (!isMtLocale(locale)) return data;
+  try { return await localizeDeep(data, locale); } catch { return data; }
+}

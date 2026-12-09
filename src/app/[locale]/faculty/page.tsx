@@ -1,3 +1,4 @@
+import { getL } from '@/lib/i18n/getL';
 import type { Metadata } from 'next';
 import Image from 'next/image';
 import Link from 'next/link';
@@ -45,6 +46,7 @@ const Initials = ({ name }: { name: string }) => (
 export default async function FacultyPage({ params }: { params: Promise<{ locale: string }> }) {
   const { locale } = await params;
   const fr = locale === 'fr';
+  const L = await getL(locale);
   const all = await getFaculty();
 
   const rectorate = all.filter(f => ['President', 'Rector', 'Vice-Rector'].includes(f.role));
@@ -58,17 +60,17 @@ export default async function FacultyPage({ params }: { params: Promise<{ locale
     { key: 'staff', en: 'Administrative & Support Staff', fr: 'Personnel administratif & de soutien', list: all.filter(f => ['Admin Staff', 'Support Staff'].includes(f.role)) },
   ];
   const bio = (m: FacultyMember) => (fr ? m.bio_fr : m.bio_en) || m.bio_en;
-  const roleLabel = (r: string) => ROLE_LABEL[r] ? (fr ? ROLE_LABEL[r].fr : ROLE_LABEL[r].en) : r;
+  const roleLabel = (r: string) => ROLE_LABEL[r] ? (L(ROLE_LABEL[r].en, ROLE_LABEL[r].fr)) : r;
 
   return (
     <>
       <CmsHero pageKey="faculty" locale={locale} fallbackImage="/images/2.jpg"
-        fallbackTitle={fr ? 'Corps enseignant & personnel' : 'Faculty & Staff'}
-        fallbackSubtitle={fr ? "Rencontrez l'équipe dédiée qui façonne la prochaine génération de leaders africains" : 'Meet the dedicated team shaping the next generation of African leaders'} />
+        fallbackTitle={L('Faculty & Staff', 'Corps enseignant & personnel')}
+        fallbackSubtitle={L('Meet the dedicated team shaping the next generation of African leaders', "Rencontrez l'équipe dédiée qui façonne la prochaine génération de leaders africains")} />
 
       <section className="py-16 bg-[#0A1628]" aria-labelledby="leadership-heading">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <h2 id="leadership-heading" className="text-3xl font-bold text-white font-heading mb-10 text-center">{fr ? "Direction de l'Université" : 'University Leadership'}</h2>
+          <h2 id="leadership-heading" className="text-3xl font-bold text-white font-heading mb-10 text-center">{L('University Leadership', "Direction de l'Université")}</h2>
           {president && (
             <div className="mb-8 bg-gradient-to-r from-[#0D1F3C] to-[#162845] border-2 border-[#C9A84C] rounded-3xl p-6 sm:p-8 max-w-3xl mx-auto shadow-xl">
               <div className="flex flex-col sm:flex-row items-center gap-6">
@@ -107,7 +109,7 @@ export default async function FacultyPage({ params }: { params: Promise<{ locale
       {groups.filter(g => g.list.length > 0).map((g, i) => (
         <section key={g.key} className={`py-14 ${i % 2 ? 'bg-white' : 'bg-gray-50'}`} aria-labelledby={`grp-${g.key}`}>
           <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-            <h2 id={`grp-${g.key}`} className="text-2xl font-bold text-[#0A1628] font-heading">{fr ? g.fr : g.en}</h2>
+            <h2 id={`grp-${g.key}`} className="text-2xl font-bold text-[#0A1628] font-heading">{L(g.en, g.fr)}</h2>
             <FacultyGrid faculty={g.list} locale={locale} />
           </div>
         </section>
@@ -116,13 +118,13 @@ export default async function FacultyPage({ params }: { params: Promise<{ locale
       {!groups.some(g => g.key === 'staff' && g.list.length) && (
         <section className="py-14 bg-white" aria-labelledby="depts-heading">
           <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-            <h2 id="depts-heading" className="text-2xl font-bold text-[#0A1628] font-heading mb-8">{fr ? 'Services administratifs' : 'Administrative Services'}</h2>
+            <h2 id="depts-heading" className="text-2xl font-bold text-[#0A1628] font-heading mb-8">{L('Administrative Services', 'Services administratifs')}</h2>
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
               {ADMIN_DEPTS.map(({ en, fr: frLabel, icon: Icon }) => (
                 <div key={en} className="bg-gray-50 rounded-2xl p-5 border border-gray-100 text-center">
                   <span className="w-12 h-12 bg-[#C9A84C]/10 rounded-xl flex items-center justify-center mx-auto mb-3"><Icon className="w-6 h-6 text-[#A8893E]" aria-hidden="true" /></span>
-                  <p className="font-bold text-[#0A1628] text-sm">{fr ? frLabel : en}</p>
-                  <Link href={`/${locale}/contact`} className="text-xs text-[#A8893E] mt-2 block hover:underline">{fr ? 'Contacter →' : 'Contact →'}</Link>
+                  <p className="font-bold text-[#0A1628] text-sm">{L(en, frLabel)}</p>
+                  <Link href={`/${locale}/contact`} className="text-xs text-[#A8893E] mt-2 block hover:underline">{L('Contact →', 'Contacter →')}</Link>
                 </div>
               ))}
             </div>
@@ -133,13 +135,12 @@ export default async function FacultyPage({ params }: { params: Promise<{ locale
       <section className="py-16 bg-[#C9A84C]">
         <div className="max-w-4xl mx-auto px-4 text-center">
           <Award className="w-12 h-12 text-[#0A1628] mx-auto mb-4" aria-hidden="true" />
-          <h2 className="text-3xl font-bold text-[#0A1628] font-heading mb-3">{fr ? 'Rejoignez notre équipe' : 'Join Our Team'}</h2>
+          <h2 className="text-3xl font-bold text-[#0A1628] font-heading mb-3">{L('Join Our Team', 'Rejoignez notre équipe')}</h2>
           <p className="text-[#0A1628]/85 mb-6 max-w-xl mx-auto">
-            {fr ? "Nous cherchons toujours des académiciens et professionnels passionnés pour rejoindre l'Institut Universitaire ZTF."
-              : 'We are always looking for passionate academics and professionals to join ZTF University Institute.'}
+            {L('We are always looking for passionate academics and professionals to join ZTF University Institute.', "Nous cherchons toujours des académiciens et professionnels passionnés pour rejoindre l'Institut Universitaire ZTF.")}
           </p>
           <Link href={`/${locale}/contact`} className="inline-flex items-center gap-2 bg-[#0A1628] text-white font-bold px-8 py-3 rounded-xl hover:bg-[#162845] transition">
-            {fr ? 'Nous contacter' : 'Get in touch'} <ArrowRight className="w-5 h-5" aria-hidden="true" />
+            {L('Get in touch', 'Nous contacter')} <ArrowRight className="w-5 h-5" aria-hidden="true" />
           </Link>
         </div>
       </section>

@@ -37,7 +37,7 @@ function useSwitch() {
 }
 
 /** Compact dropdown used in the header. */
-export default function LanguageSwitcher({ className = '' }: { className?: string }) {
+export default function LanguageSwitcher({ className = '', compact = false }: { className?: string; compact?: boolean }) {
   const locale = useLocale();
   const nav = useTranslations('nav');
   const switchTo = useSwitch();
@@ -59,10 +59,10 @@ export default function LanguageSwitcher({ className = '' }: { className?: strin
     <div className={`relative ${className}`} ref={ref} translate="no">
       <button type="button" onClick={() => setOpen(o => !o)} aria-expanded={open} aria-controls={listId}
         aria-label={`${nav('language')}: ${current.label}`}
-        className="flex items-center gap-1.5 h-10 px-2.5 rounded-lg border border-[#C9A84C]/40 text-white hover:bg-[#C9A84C]/10 transition">
+        className={`flex items-center gap-1 rounded-full border border-[#C9A84C]/40 text-white hover:bg-[#C9A84C]/10 transition ${compact ? 'h-8 px-2' : 'h-10 px-2.5 gap-1.5 rounded-lg'}`}>
         <Globe className="w-4 h-4 text-[#C9A84C]" aria-hidden="true" />
-        <span className="text-sm font-semibold uppercase">{current.code}</span>
-        <span className="hidden 2xl:inline text-sm text-gray-300">· {current.label}</span>
+        <span className={`${compact ? 'text-xs' : 'text-sm'} font-semibold uppercase`}>{current.code}</span>
+        {!compact && <span className="hidden 2xl:inline text-sm text-gray-300">· {current.label}</span>}
         <ChevronDown className={`w-3 h-3 transition-transform ${open ? 'rotate-180' : ''}`} aria-hidden="true" />
       </button>
       {open && (

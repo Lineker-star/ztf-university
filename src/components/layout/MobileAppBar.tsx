@@ -1,4 +1,5 @@
 'use client';
+import { useL } from '@/lib/i18n/useL';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useLocale, useTranslations } from 'next-intl';
@@ -32,6 +33,7 @@ export default function MobileAppBar({ institutes, social, admissionsOpen, conta
   if (lastPath !== pathname) { setLastPath(pathname); setOpen(false); }
   const closeRef = useRef<HTMLButtonElement>(null);
   const fr = locale === 'fr';
+  const L = useL();
 
   useEffect(() => {
     if (!open) return;
@@ -56,7 +58,7 @@ export default function MobileAppBar({ institutes, social, admissionsOpen, conta
   const tiles = [
     { href: `${base}/about`, label: nav('about_short'), Icon: Info },
     { href: `${base}/schools`, label: nav('schools_short'), Icon: School },
-    { href: `${base}/schools#fees`, label: fr ? 'Frais' : 'Fees', Icon: Wallet },
+    { href: `${base}/schools#fees`, label: L('Fees', 'Frais'), Icon: Wallet },
     { href: `${base}/admission`, label: nav('admission'), Icon: ClipboardList },
     { href: `${base}/faculty`, label: nav('faculty_short'), Icon: Users },
     { href: `${base}/research`, label: nav('research_short'), Icon: FlaskConical },
@@ -120,8 +122,8 @@ export default function MobileAppBar({ institutes, social, admissionsOpen, conta
                 className="w-full bg-gradient-to-r from-[#C9A84C] to-[#E8C96A] text-[#0A1628] rounded-2xl p-4 flex items-center gap-3 text-start shadow-sm active:scale-[.98] transition">
                 <span className="w-11 h-11 rounded-xl bg-[#0A1628] text-[#C9A84C] flex items-center justify-center flex-shrink-0"><Bot className="w-6 h-6" aria-hidden="true" /></span>
                 <span className="flex-1 min-w-0">
-                  <span className="block text-sm font-bold">{fr ? 'Assistant IA' : 'AI Assistant'}</span>
-                  <span className="block text-xs opacity-80">{fr ? 'Filières, frais, orientation, carrières…' : 'Programmes, fees, orientation, careers…'}</span>
+                  <span className="block text-sm font-bold">{L('AI Assistant', 'Assistant IA')}</span>
+                  <span className="block text-xs opacity-80">{L('Programmes, fees, orientation, careers…', 'Filières, frais, orientation, carrières…')}</span>
                 </span>
               </button>
               <ul className="grid grid-cols-3 gap-2.5">

@@ -1,4 +1,5 @@
 'use client';
+import { useL } from '@/lib/i18n/useL';
 import { useState } from 'react';
 import Image from 'next/image';
 import { useTranslations } from 'next-intl';
@@ -13,6 +14,7 @@ const initials = (name: string) =>
 export default function FacultyGrid({ faculty, locale }: { faculty: FacultyMember[]; locale: string }) {
   const t = useTranslations('faculty');
   const fr = locale === 'fr';
+  const L = useL();
   const [selected, setSelected] = useState<FacultyMember | null>(null);
   const bio = (m: FacultyMember) => (fr ? m.bio_fr : m.bio_en) || m.bio_en;
 
@@ -63,7 +65,7 @@ export default function FacultyGrid({ faculty, locale }: { faculty: FacultyMembe
             </div>
             {bio(selected) && (
               <div className="mb-6">
-                <h4 className="font-bold text-[#0A1628] mb-2">{fr ? 'Biographie' : 'Biography'}</h4>
+                <h4 className="font-bold text-[#0A1628] mb-2">{L('Biography', 'Biographie')}</h4>
                 <p className="text-gray-700 text-sm leading-relaxed whitespace-pre-line">{bio(selected)}</p>
               </div>
             )}

@@ -1,4 +1,5 @@
 'use client';
+import { useL } from '@/lib/i18n/useL';
 import { Fragment, useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import Link from 'next/link';
@@ -17,10 +18,12 @@ export function openChat(question?: string) {
 
 const STORE = 'ztf-chat-v1';
 
-const SUGGESTIONS: Record<'en' | 'fr', string[]> = {
-  en: ['What programmes and levels do you offer?', 'How much is the BTech in Software Engineering?', 'Help me choose a career path', 'How do I apply?'],
-  fr: ['Quelles filières et quels niveaux proposez-vous ?', 'Combien coûte le BTS en Génie Logiciel ?', 'Aidez-moi à choisir une orientation', 'Comment postuler ?'],
-};
+const SUGGESTIONS: [string, string][] = [
+  ['What programmes and levels do you offer?', 'Quelles filières et quels niveaux proposez-vous ?'],
+  ['How much is the BTech in Software Engineering?', 'Combien coûte la Licence Pro en Génie Logiciel ?'],
+  ['Help me choose a career path', 'Aidez-moi à choisir une orientation'],
+  ['How do I apply?', 'Comment postuler ?'],
+];
 
 /** Minimal, safe Markdown: paragraphs, bullet lists, **bold**, [links](/path|https://…). No raw HTML. */
 function Rich({ text }: { text: string }) {
@@ -60,6 +63,7 @@ export default function ChatWidget() {
   const locale = useLocale();
   const pathname = usePathname();
   const fr = locale === 'fr';
+  const L = useL();
   const [config, setConfig] = useState<Config | null>(null);
   const [open, setOpen] = useState(false);
   const [mounted, setMounted] = useState(false);
@@ -114,9 +118,9 @@ export default function ChatWidget() {
         acc += dec.decode(value, { stream: true });
         setMessages([...next, { role: 'assistant', content: acc }]);
       }
-      if (!acc) setMessages([...next, { role: 'assistant', content: fr ? 'Désolé, réessayez dans un instant.' : 'Sorry, please try again in a moment.' }]);
+      if (!acc) setMessages([...next, { role: 'assistant', content: L('Sorry, please try again in a moment.', 'Désolé, réessayez dans un instant.') }]);
     } catch {
-      setMessages([...next, { role: 'assistant', content: fr ? 'Connexion impossible. Vérifiez votre réseau et réessayez.' : 'Could not connect. Check your connection and try again.' }]);
+      setMessages([...next, { role: 'assistant', content: L('Could not connect. Check your connection and try again.', 'Connexion impossible. Vérifiez votre réseau et réessayez.') }]);
     } finally {
       setBusy(false);
     }
@@ -136,7 +140,7 @@ export default function ChatWidget() {
 
   if (config && !config.enabled) return null;
   const name = config?.name || 'ZTF Assistant';
-  const welcome = (fr ? config?.welcome_fr : config?.welcome_en) || (fr ? 'Bonjour ! Comment puis-je vous aider ?' : 'Hello! How can I help you?');
+  const welcome = (fr ? config?.welcome_fr : config?.welcome_en) || (L('Hello! How can I help you?', 'Bonjour ! Comment puis-je vous aider ?'));
 
   const panel = open && (
     <div role="dialog" aria-modal="true" aria-label={name} translate="no"
@@ -145,21 +149,21 @@ export default function ChatWidget() {
         <span className="w-9 h-9 rounded-full bg-[#C9A84C] text-[#0A1628] flex items-center justify-center flex-shrink-0"><Bot className="w-5 h-5" aria-hidden="true" /></span>
         <div className="min-w-0 flex-1">
           <p className="font-bold text-sm leading-tight">{name}</p>
-          <p className="text-[11px] text-white/70 flex items-center gap-1"><Sparkles className="w-3 h-3" aria-hidden="true" />{config?.ai === false ? (fr ? 'Réponses automatiques' : 'Automatic answers') : (fr ? 'Assistant IA · ZTF University' : 'AI assistant · ZTF University')}</p>
+          <p className="text-[11px] text-white/70 flex items-center gap-1"><Sparkles className="w-3 h-3" aria-hidden="true" />{config?.ai === false ? (L('Automatic answers', 'Réponses automatiques')) : (L('AI assistant · ZTF University', 'Assistant IA · ZTF University'))}</p>
         </div>
         {messages.length > 0 && (
-          <button type="button" onClick={() => setMessages([])} className="p-2 rounded-lg hover:bg-white/10" aria-label={fr ? 'Nouvelle conversation' : 'New conversation'} title={fr ? 'Nouvelle conversation' : 'New conversation'}>
+          <button type="button" onClick={() => setMessages([])} className="p-2 rounded-lg hover:bg-white/10" aria-label={L('New conversation', 'Nouvelle conversation')} title={L('New conversation', 'Nouvelle conversation')}>
             <RotateCcw className="w-4 h-4" aria-hidden="true" />
           </button>
         )}
-        <button type="button" onClick={() => setOpen(false)} className="p-2 rounded-lg hover:bg-white/10" aria-label={fr ? 'Fermer' : 'Close'}><X className="w-5 h-5" aria-hidden="true" /></button>
+        <button type="button" onClick={() => setOpen(false)} className="p-2 rounded-lg hover:bg-white/10" aria-label={L('Close', 'Fermer')}><X className="w-5 h-5" aria-hidden="true" /></button>
       </header>
 
       <div ref={listRef} className="flex-1 overflow-y-auto px-4 py-4 space-y-3 bg-gray-50 overscroll-contain" aria-live="polite">
         <div className="bg-white border border-gray-200 rounded-2xl rounded-tl-sm p-3 text-sm text-gray-800 max-w-[90%]">{welcome}</div>
         {messages.length === 0 && (
           <div className="flex flex-col gap-2 pt-1">
-            {SUGGESTIONS[fr ? 'fr' : 'en'].map(s => (
+            {SUGGESTIONS.map(([en, frS]) => L(en, frS)).map(s => (
               <button key={s} type="button" onClick={() => send(s)}
                 className="text-start text-sm bg-white border border-[#C9A84C]/40 text-[#0A1628] rounded-xl px-3 py-2 hover:bg-[#C9A84C]/10 transition">{s}</button>
             ))}
@@ -169,7 +173,7 @@ export default function ChatWidget() {
           <div key={i} className={m.role === 'user' ? 'flex justify-end' : 'flex'}>
             <div className={`text-sm rounded-2xl p-3 max-w-[88%] break-words ${m.role === 'user' ? 'bg-[#0A1628] text-white rounded-tr-sm whitespace-pre-wrap' : 'bg-white border border-gray-200 text-gray-800 rounded-tl-sm'}`}>
               {m.role === 'assistant'
-                ? (m.content ? <Rich text={m.content} /> : <span className="inline-flex items-center gap-2 text-gray-500"><Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" />{fr ? 'Réflexion…' : 'Thinking…'}</span>)
+                ? (m.content ? <Rich text={m.content} /> : <span className="inline-flex items-center gap-2 text-gray-500"><Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" />{L('Thinking…', 'Réflexion…')}</span>)
                 : m.content}
             </div>
           </div>
@@ -178,18 +182,18 @@ export default function ChatWidget() {
 
       <form onSubmit={e => { e.preventDefault(); void send(input); }} className="border-t border-gray-200 p-3 bg-white pb-[calc(0.75rem+env(safe-area-inset-bottom))] sm:pb-3">
         <div className="flex items-end gap-2">
-          <label htmlFor="chat-input" className="sr-only">{fr ? 'Votre question' : 'Your question'}</label>
+          <label htmlFor="chat-input" className="sr-only">{L('Your question', 'Votre question')}</label>
           <textarea id="chat-input" ref={inputRef} rows={1} value={input} maxLength={2000}
             onChange={e => setInput(e.target.value)}
             onKeyDown={e => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); void send(input); } }}
-            placeholder={fr ? 'Posez votre question…' : 'Ask a question…'}
+            placeholder={L('Ask a question…', 'Posez votre question…')}
             className="flex-1 resize-none max-h-32 border border-gray-300 rounded-xl px-3 py-2.5 text-[16px] sm:text-sm focus:border-[#C9A84C] focus:ring-2 focus:ring-[#C9A84C]/30 outline-none" />
-          <button type="submit" disabled={busy || !input.trim()} aria-label={fr ? 'Envoyer' : 'Send'}
+          <button type="submit" disabled={busy || !input.trim()} aria-label={L('Send', 'Envoyer')}
             className="w-11 h-11 flex-shrink-0 rounded-xl bg-[#C9A84C] text-[#0A1628] flex items-center justify-center hover:bg-[#E8C96A] disabled:opacity-40 transition">
             {busy ? <Loader2 className="w-5 h-5 animate-spin" aria-hidden="true" /> : <Send className="w-5 h-5" aria-hidden="true" />}
           </button>
         </div>
-        <p className="text-[10px] text-gray-400 mt-1.5 text-center">{fr ? 'Les réponses peuvent contenir des erreurs ; vérifiez les frais auprès de l’admission.' : 'Answers may contain mistakes; confirm fees with admissions.'}</p>
+        <p className="text-[10px] text-gray-400 mt-1.5 text-center">{L('Answers may contain mistakes; confirm fees with admissions.', 'Les réponses peuvent contenir des erreurs ; vérifiez les frais auprès de l’admission.')}</p>
       </form>
     </div>
   );
@@ -199,10 +203,10 @@ export default function ChatWidget() {
       {!open && (
         <button type="button" onClick={() => setOpen(true)} aria-haspopup="dialog"
           className="group relative w-12 h-12 lg:w-14 lg:h-14 rounded-full shadow-lg bg-[#0A1628] text-[#C9A84C] border-2 border-[#C9A84C] flex items-center justify-center hover:scale-105 transition"
-          aria-label={fr ? `Ouvrir ${name}` : `Open ${name}`}>
+          aria-label={L('Open {name}', 'Ouvrir {name}').replace('{name}', String(name))}>
           <Bot className="w-6 h-6 lg:w-7 lg:h-7" aria-hidden="true" />
           <span className="hidden lg:block absolute end-full me-3 whitespace-nowrap bg-white text-[#0A1628] text-xs font-bold px-3 py-1.5 rounded-full shadow border border-gray-200 opacity-0 group-hover:opacity-100 transition pointer-events-none">
-            {fr ? 'Une question ? Demandez-moi' : 'Questions? Ask me'}
+            {L('Questions? Ask me', 'Une question ? Demandez-moi')}
           </span>
         </button>
       )}

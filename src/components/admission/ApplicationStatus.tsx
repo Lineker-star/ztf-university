@@ -1,4 +1,5 @@
 'use client';
+import { useL } from '@/lib/i18n/useL';
 import { useState, useId } from 'react';
 import { useLocale } from 'next-intl';
 import { Search, Clock, Eye, CheckCircle, PauseCircle, XCircle, GraduationCap } from 'lucide-react';
@@ -82,6 +83,7 @@ const STATUS_CONFIG: Record<string, {
 export default function ApplicationStatus() {
   const locale = useLocale();
   const isFr = locale === 'fr';
+  const L = useL();
   const uid = useId();
   const [appNumber, setAppNumber] = useState('');
   const [email, setEmail] = useState('');
@@ -102,11 +104,11 @@ export default function ApplicationStatus() {
         body: JSON.stringify({ application_number: appNumber.trim(), email: email.trim() }),
       });
       const json = await res.json().catch(() => ({}));
-      if (!res.ok) setMessage(json.error || (isFr ? 'Service indisponible.' : 'Service unavailable.'));
+      if (!res.ok) setMessage(json.error || (L('Service unavailable.', 'Service indisponible.')));
       else if (json.found) setResult(json.application as ApplicationResult);
-      else setMessage(isFr ? 'Aucune candidature trouvée avec ces informations.' : 'No application found with these details.');
+      else setMessage(L('No application found with these details.', 'Aucune candidature trouvée avec ces informations.'));
     } catch {
-      setMessage(isFr ? 'Erreur réseau. Réessayez.' : 'Network error. Please try again.');
+      setMessage(L('Network error. Please try again.', 'Erreur réseau. Réessayez.'));
     } finally {
       setLoading(false);
     }
@@ -118,27 +120,27 @@ export default function ApplicationStatus() {
   return (
     <section id="status" aria-labelledby={`${uid}-title`} className="bg-gray-50 rounded-2xl p-6 sm:p-8 border border-gray-100 scroll-mt-24">
       <h3 id={`${uid}-title`} className="text-xl font-bold text-[#0A1628] font-heading mb-5">
-        {isFr ? 'Vérifier le Statut de ma Candidature' : 'Check Application Status'}
+        {L('Check Application Status', 'Vérifier le Statut de ma Candidature')}
       </h3>
 
       <form onSubmit={checkStatus} className="space-y-3">
         <div>
           <label htmlFor={`${uid}-num`} className="block text-sm font-semibold text-gray-700 mb-1">
-            {isFr ? 'Numéro de candidature' : 'Application number'}
+            {L('Application number', 'Numéro de candidature')}
           </label>
           <input id={`${uid}-num`} value={appNumber} onChange={e => setAppNumber(e.target.value.toUpperCase())}
             placeholder="ZTF-2026-01001" autoComplete="off" className={inputCls} />
         </div>
         <div>
           <label htmlFor={`${uid}-email`} className="block text-sm font-semibold text-gray-700 mb-1">
-            {isFr ? 'Adresse email utilisée' : 'Email used to apply'}
+            {L('Email used to apply', 'Adresse email utilisée')}
           </label>
           <input id={`${uid}-email`} value={email} onChange={e => setEmail(e.target.value)} type="email" autoComplete="email" className={inputCls} />
         </div>
         <button type="submit" disabled={loading || !appNumber || !email}
           className="w-full flex items-center justify-center gap-2 bg-[#0A1628] text-white font-bold py-3 rounded-xl hover:bg-[#162845] transition disabled:opacity-50 text-sm">
           <Search className="w-4 h-4" aria-hidden="true" />
-          {loading ? (isFr ? 'Vérification…' : 'Checking…') : (isFr ? 'Vérifier le Statut' : 'Check Status')}
+          {loading ? (L('Checking…', 'Vérification…')) : (L('Check Status', 'Vérifier le Statut'))}
         </button>
       </form>
 
@@ -156,13 +158,13 @@ export default function ApplicationStatus() {
               </div>
               <p className={`text-sm mb-4 ${statusCfg.textColor}`}>{isFr ? statusCfg.message_fr : statusCfg.message_en}</p>
               <div className="bg-white/70 rounded-xl p-4 space-y-1.5 text-sm text-gray-800">
-                <p><strong>{isFr ? 'Candidat(e)' : 'Applicant'}:</strong> {result.first_name} {result.last_name}</p>
-                <p><strong>{isFr ? 'Numéro' : 'Application #'}:</strong> {result.application_number}</p>
+                <p><strong>{L('Applicant', 'Candidat(e)')}:</strong> {result.first_name} {result.last_name}</p>
+                <p><strong>{L('Application #', 'Numéro')}:</strong> {result.application_number}</p>
                 <p><strong>Programme:</strong> {result.program_applied}</p>
-                <p><strong>{isFr ? 'Institut / École' : 'Institute / School'}:</strong> {result.school_applied}</p>
-                <p><strong>{isFr ? 'Soumis le' : 'Submitted'}:</strong> {new Date(result.created_at).toLocaleDateString(locale)}</p>
+                <p><strong>{L('Institute / School', 'Institut / École')}:</strong> {result.school_applied}</p>
+                <p><strong>{L('Submitted', 'Soumis le')}:</strong> {new Date(result.created_at).toLocaleDateString(locale)}</p>
                 {result.reviewed_at && (
-                  <p><strong>{isFr ? 'Examiné le' : 'Reviewed'}:</strong> {new Date(result.reviewed_at).toLocaleDateString(locale)}</p>
+                  <p><strong>{L('Reviewed', 'Examiné le')}:</strong> {new Date(result.reviewed_at).toLocaleDateString(locale)}</p>
                 )}
               </div>
             </div>

@@ -40,6 +40,12 @@ const nextConfig: NextConfig = {
       { protocol: 'https', hostname: '*.supabase.co', pathname: '/**' },
     ],
   },
+  async redirects() {
+    return [
+      // Android app built by .github/workflows/android-apk.yml (latest GitHub release)
+      { source: '/download/ztf-university.apk', destination: 'https://github.com/Lineker-star/ztf-university/releases/latest/download/ztf-university.apk', permanent: false },
+    ];
+  },
   async headers() {
     return [
       { source: '/:path*', headers: securityHeaders },
