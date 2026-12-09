@@ -7,7 +7,7 @@ import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import {
   Home, GraduationCap, Newspaper, LayoutGrid, BookOpen, Info, School, Users, FlaskConical, Images, PlaySquare,
-  Mail, Phone, X, ClipboardList, Bot, Wallet,
+  Mail, Phone, X, ClipboardList, Bot, Wallet, Briefcase,
 } from 'lucide-react';
 import InstallAppButton from '@/components/app/InstallAppButton';
 import { openChat } from '@/components/shared/ChatWidget';
@@ -62,6 +62,7 @@ export default function MobileAppBar({ institutes, social, admissionsOpen, conta
     { href: `${base}/admission`, label: nav('admission'), Icon: ClipboardList },
     { href: `${base}/faculty`, label: nav('faculty_short'), Icon: Users },
     { href: `${base}/research`, label: nav('research_short'), Icon: FlaskConical },
+    { href: `${base}/careers`, label: L('Careers', 'Carrières'), Icon: Briefcase },
     { href: `${base}/gallery`, label: nav('gallery'), Icon: Images },
     { href: `${base}/media`, label: nav('media'), Icon: PlaySquare },
     { href: `${base}/contact`, label: nav('contact'), Icon: Mail },

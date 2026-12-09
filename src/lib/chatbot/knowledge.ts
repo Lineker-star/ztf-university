@@ -43,6 +43,8 @@ export const SITE_MAP: { path: string; what: string }[] = [
   { path: '/{locale}/admission/apply', what: 'Online application form (choose institute, specialty and level)' },
   { path: '/{locale}/faculty', what: 'Faculty & staff' },
   { path: '/{locale}/research', what: 'Research areas, projects and publications' },
+  { path: '/{locale}/careers', what: 'Careers / jobs: apply online to teach as a part-time or full-time lecturer (form + documents + letter to the Rector)' },
+  { path: '/{locale}/careers#apply', what: 'The lecturer application form itself' },
   { path: '/{locale}/blog', what: 'News and blog articles' },
   { path: '/{locale}/gallery', what: 'Photo gallery of campus life' },
   { path: '/{locale}/media', what: 'Videos and media' },
@@ -138,6 +140,15 @@ async function build(): Promise<{ text: string; compact: string; config: Chatbot
   }
   L.push('');
 
+  L.push('## Careers — jobs for lecturers');
+  L.push(`ZTF University recruits PART-TIME lecturers (teach some courses each semester alongside another job, paid per teaching hour) and FULL-TIME lecturers (permanent teaching staff: teaching, student and project supervision, research). Applications are currently ${settings.jobs_open === 'false' ? 'CLOSED' : 'OPEN'}.`);
+  L.push('How to apply: go to /{locale}/careers, choose the position (part-time or full-time), fill in the online form and upload the documents. There is no application fee.');
+  L.push('Form contents: personal details and contacts; highest qualification, its field and awarding institution; domain of expertise; courses they can teach; years of relevant experience; relevant working experience (required); teaching experience; publications/research; teaching languages; availability (weekdays, evenings, weekends, full-time); preferred institute; date available; LinkedIn/online profile; any other important information.');
+  L.push('Required documents (PDF, JPG, PNG or WEBP, max 10 MB each): 1) scan of the national ID card or passport, 2) updated CV in PDF, 3) scan of the highest academic certificate, 4) an application letter addressed to the Rector of ZTF University — either upload a signed scan or write the letter directly in the form.');
+  L.push('After submitting: the candidate gets a reference number (JOB-YYYY-XXXXXX) on screen and by email; the Office of the Rector reviews applications; shortlisted candidates are invited to an interview or a teaching demonstration and are informed of the decision by email or phone.');
+  if (/^https?:\/\//.test(s('jobs_external_url'))) L.push(`Specialised application portal (extra forms and recruitment questions): ${s('jobs_external_url')} — the Careers page has a button that opens it.`);
+  L.push('');
+
   if (extra.qa.length) {
     L.push('## Official answers written by the university (highest priority)');
     for (const r of extra.qa) L.push(`Q: ${r.q}\nA: ${r.a}`);
@@ -208,4 +219,4 @@ export function compactKnowledge(text: string): string {
 }
 
 /** Cached for 5 minutes and invalidated by the admin "Publish" (tag "cms"). */
-export const getChatKnowledge = unstable_cache(build, ['chatbot-knowledge-v2'], { revalidate: 300, tags: ['cms', 'chatbot'] });
+export const getChatKnowledge = unstable_cache(build, ['chatbot-knowledge-v3'], { revalidate: 300, tags: ['cms', 'chatbot'] });

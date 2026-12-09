@@ -3,6 +3,7 @@ import Link from 'next/link';
 import Image from 'next/image';
 import { usePathname } from 'next/navigation';
 import { useLocale, useTranslations } from 'next-intl';
+import { useL } from '@/lib/i18n/useL';
 import { useState, useEffect, useRef, useId } from 'react';
 import { ChevronDown, GraduationCap } from 'lucide-react';
 import LanguageSwitcher from './LanguageSwitcher';
@@ -54,6 +55,7 @@ export default function Navbar({ brand, institutes, admissionsOpen }: {
 }) {
   const locale = useLocale();
   const nav = useTranslations('nav');
+  const L = useL();
   const pathname = usePathname() || '';
   const [scrolled, setScrolled] = useState(false);
 
@@ -78,6 +80,7 @@ export default function Navbar({ brand, institutes, admissionsOpen }: {
   const facultyMenu: Item[] = [
     { href: `${base}/faculty`, label: nav('faculty') },
     { href: `${base}/research`, label: nav('research') },
+    { href: `${base}/careers`, label: L('Careers: teach with us', 'Carrières : enseigner chez nous') },
   ];
   const mediaMenu: Item[] = [
     { href: `${base}/media`, label: nav('media') },

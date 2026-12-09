@@ -23,6 +23,7 @@ const SUGGESTIONS: [string, string][] = [
   ['How much is the BTech in Software Engineering?', 'Combien coûte la Licence Pro en Génie Logiciel ?'],
   ['Help me choose a career path', 'Aidez-moi à choisir une orientation'],
   ['How do I apply?', 'Comment postuler ?'],
+  ['How can I apply to teach at ZTF?', 'Comment postuler comme enseignant ?'],
 ];
 
 /** Minimal, safe Markdown: paragraphs, bullet lists, **bold**, [links](/path|https://…). No raw HTML. */

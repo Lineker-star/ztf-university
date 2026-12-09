@@ -6,7 +6,7 @@ import { useRouter, usePathname } from 'next/navigation';
 import {
   Menu, X, LogOut, ChevronRight, LayoutDashboard, Home, Settings, ImageIcon, Info, Building2, Users, FlaskConical,
   ClipboardList, Images, FileText, PlaySquare, Megaphone, Mail, ShieldCheck, Share2, BadgeDollarSign, Handshake,
-  History, Rocket, ExternalLink, Loader2, Scale, Languages, LayoutList, Bot, type LucideIcon,
+  History, Rocket, Briefcase, ExternalLink, Loader2, Scale, Languages, LayoutList, Bot, type LucideIcon,
 } from 'lucide-react';
 import { ToastContainer, showToast } from '@/components/admin/Toast';
 import { publishSite } from '@/lib/admin/publish';
@@ -20,6 +20,7 @@ const NAV: NavGroup[] = [
   {
     title: 'Admissions', items: [
       { label: 'Applications', href: `${B}/admissions`, icon: ClipboardList, badge: 'pendingApps' },
+      { label: 'Careers (lecturers)', href: `${B}/careers`, icon: Briefcase },
       { label: 'Messages', href: `${B}/contact`, icon: Mail, badge: 'unreadMessages' },
     ],
   },

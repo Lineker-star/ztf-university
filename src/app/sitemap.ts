@@ -3,7 +3,7 @@ import { locales } from '@/lib/i18n/request';
 import { getBlogPosts } from '@/lib/cms';
 
 const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL || 'https://ztf-university.vercel.app';
-const PAGES = ['', '/about', '/schools', '/schools/programs', '/faculty', '/research', '/admission', '/admission/apply',
+const PAGES = ['', '/about', '/schools', '/schools/programs', '/faculty', '/research', '/careers', '/admission', '/admission/apply',
   '/media', '/gallery', '/blog', '/contact', '/privacy', '/terms'];
 
 export const revalidate = 3600;

@@ -45,6 +45,8 @@ const RULES = [
   new RegExp(`\\b(?:L|f)\\(\\s*(${S})\\s*,\\s*(${S})\\s*\\)`, 'g'),
   new RegExp(`\\ben:\\s*(${S})\\s*,\\s*fr:\\s*(${S})`, 'g'),
   new RegExp(`\\[\\s*'[a-z_]+'\\s*,\\s*(${S})\\s*,\\s*(${S})\\s*,\\s*'[^']*'\\s*\\]`, 'g'),
+  // [English, French] tuples such as the chat suggestions (English must contain a space).
+  new RegExp(`\\[\\s*('[A-Z][^'\\n]* [^'\\n]*')\\s*,\\s*(${S})\\s*\\]`, 'g'),
 ];
 
 function walk(dir, out = []) {
