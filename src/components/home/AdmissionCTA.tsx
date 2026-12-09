@@ -10,7 +10,7 @@ export default function AdmissionCTA({ academicYear, admissionsOpen }: { academi
     : ['Faith-integrated education', 'Recognised qualifications', 'Affordable tuition', 'English & French programmes'];
 
   return (
-    <section className="py-16 sm:py-20 bg-[#C9A84C]">
+    <section className="py-10 sm:py-20 bg-[#C9A84C]">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 text-center">
         <GraduationCap className="w-14 h-14 text-[#0A1628] mx-auto mb-6" aria-hidden="true" />
         <h2 className="text-3xl sm:text-4xl md:text-5xl font-bold text-[#0A1628] font-heading mb-4 text-balance">

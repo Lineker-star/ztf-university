@@ -12,10 +12,10 @@ export default function SchoolsPreview({ tree }: { tree: InstituteTree[] }) {
   const fr = locale === 'fr';
 
   return (
-    <section className="py-16 sm:py-20 bg-gray-50">
+    <section className="py-8 sm:py-20 bg-gray-50">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <SectionTitle title={t('title')} subtitle={t('subtitle')} center />
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6 mt-10">
+        <div className="flex overflow-x-auto no-scrollbar snap-x snap-mandatory gap-4 -mx-4 px-4 pb-2 mt-6 sm:mt-10 sm:mx-0 sm:px-0 sm:grid sm:grid-cols-2 lg:grid-cols-3 sm:gap-6 sm:overflow-visible [&>*]:min-w-[82%] [&>*]:snap-start sm:[&>*]:min-w-0">
           {tree.map(inst => {
             const c = colorOf(inst.color);
             const fields = inst.schools.reduce((n, s) => n + s.fields.length, 0) + inst.fields.length;

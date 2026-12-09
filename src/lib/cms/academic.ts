@@ -1,5 +1,6 @@
 import type { AcademicStructure, Field, Institute, Program, School } from './types';
 import type { CatalogGroup } from '@/components/admission/ApplicationForm';
+import { levelShort } from './levels';
 
 /** Pure helpers over the academic structure — safe on server and client. */
 
@@ -56,7 +57,8 @@ export function buildCatalog(a: AcademicStructure): CatalogGroup[] {
             id: p.id,
             name_en: p.name_en,
             name_fr: p.name_fr,
-            level: p.level,
+            level: levelShort(a.levels, p.level_code, 'en', p.level),
+            level_fr: levelShort(a.levels, p.level_code, 'fr', p.level),
             tuition: p.tuition_fee_xaf,
             school_en: school?.name_en || field?.name_en || inst.name_en,
             school_fr: school?.name_fr || field?.name_fr || inst.name_fr,

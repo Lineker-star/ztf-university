@@ -16,6 +16,7 @@ import {
   SEED_INSTITUTES, SEED_SCHOOLS, SEED_VOCATIONAL_FIELDS, SEED_PROGRAMS,
 } from '@/data/academic';
 import { FALLBACK_POSTS } from '@/data/blog';
+import { DEFAULT_LEVELS, levelCodeFromLabel, parseLevelRow, type Level } from './levels';
 import { DEFAULT_SETTINGS, DEFAULT_STATS, DEFAULT_PARTNERS, SOCIAL_PLATFORMS } from './defaults';
 import type {
   AcademicStructure, Ad, Announcement, BlogPostSummary, FacultyMember, FeeItem, Field,
@@ -132,12 +133,12 @@ function fallbackAcademic(): AcademicStructure {
   ];
   const programs: Program[] = SEED_PROGRAMS.map((p, idx) => ({
     id: `p${idx}`, institute_id: p.institute, school_id: p.school || null, field_id: p.field || null,
-    name_en: p.name_en, name_fr: p.name_fr || p.name_en, level: p.level, duration_years: p.duration_years ?? null,
+    name_en: p.name_en, name_fr: p.name_fr || p.name_en, level: p.level, level_code: levelCodeFromLabel(p.level), duration_years: p.duration_years ?? null,
     entry_requirement_en: p.entry_en || '', entry_requirement_fr: p.entry_fr || p.entry_en || '',
     description_en: '', description_fr: '', tuition_fee_xaf: p.tuition, registration_fee_xaf: null,
-    other_fees: [], is_online: !!p.online, display_order: idx + 1,
+    other_fees: [], fee_notes_en: '', fee_notes_fr: '', is_online: !!p.online, display_order: idx + 1,
   }));
-  return { institutes, schools, fields, programs, source: 'fallback' };
+  return { institutes, schools, fields, programs, levels: DEFAULT_LEVELS, source: 'fallback' };
 }
 
 function parseFees(v: unknown): FeeItem[] {
@@ -152,11 +153,12 @@ function parseFees(v: unknown): FeeItem[] {
 export const getAcademicStructure = cache(async (): Promise<AcademicStructure> => {
   const order = (q: ReturnType<NonNullable<ReturnType<typeof createPublicClient>>['from']>) =>
     q.select('*').eq('is_active', true).order('display_order', { ascending: true });
-  const [instRows, schoolRows, fieldRows, programRows] = await Promise.all([
+  const [instRows, schoolRows, fieldRows, programRows, levelRows] = await Promise.all([
     safeSelect('cms_institutes', order),
     safeSelect('cms_schools', order),
     safeSelect('cms_fields', order),
     safeSelect('cms_programs', order),
+    safeSelect('cms_program_levels', order),
   ]);
 
   // Use the database only once the structure has actually been seeded.
@@ -195,14 +197,17 @@ export const getAcademicStructure = cache(async (): Promise<AcademicStructure> =
     return {
       id: str(r.id), institute_id: instituteId, school_id: schoolId, field_id: fieldId,
       name_en: str(r.name_en), name_fr: str(r.name_fr) || str(r.name_en), level: str(r.level),
+      level_code: str(r.level_code) || levelCodeFromLabel(str(r.level)),
       duration_years: num(r.duration_years),
       entry_requirement_en: str(r.entry_requirement_en), entry_requirement_fr: str(r.entry_requirement_fr) || str(r.entry_requirement_en),
       description_en: str(r.description_en), description_fr: str(r.description_fr) || str(r.description_en),
       tuition_fee_xaf: num(r.tuition_fee_xaf), registration_fee_xaf: num(r.registration_fee_xaf),
-      other_fees: parseFees(r.other_fees_json), is_online: bool(r.is_online), display_order: num(r.display_order) ?? 0,
+      other_fees: parseFees(r.other_fees_json),
+      fee_notes_en: str(r.fee_notes_en), fee_notes_fr: str(r.fee_notes_fr) || str(r.fee_notes_en), is_online: bool(r.is_online), display_order: num(r.display_order) ?? 0,
     };
   });
-  return { institutes, schools, fields, programs, source: 'database' };
+  const levels: Level[] = levelRows && levelRows.length ? levelRows.map(parseLevelRow) : DEFAULT_LEVELS;
+  return { institutes, schools, fields, programs, levels, source: 'database' };
 });
 
 // ─── Social links ───────────────────────────────────────────────────────────

@@ -28,7 +28,7 @@ export default function HeroSlideshow({ children, slides = DEFAULT_SLIDES, overl
   }, [list.length, intervalMs, paused]);
 
   return (
-    <section className="relative min-h-[100svh] flex items-center justify-center overflow-hidden bg-[#0A1628]"
+    <section className="relative min-h-[64svh] sm:min-h-[80svh] lg:min-h-[100svh] flex items-center justify-center overflow-hidden bg-[#0A1628]"
       onMouseEnter={() => setPaused(true)} onMouseLeave={() => setPaused(false)}>
       <div className="absolute inset-0" aria-hidden="true">
         {list.map((s, i) => (

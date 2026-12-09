@@ -21,9 +21,9 @@ export default function HeroSection({ title, subtitle, slides, overlay, interval
   return (
     <HeroSlideshow slides={slides} overlayOpacity={overlay ?? 0.72} intervalMs={intervalMs} label={fr ? 'Diapositive' : 'Slide'}>
       <div className="absolute top-0 left-0 w-full h-1 bg-gradient-to-r from-transparent via-[#C9A84C] to-transparent z-10" />
-      <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 pt-28 sm:pt-32 pb-20 text-center">
+      <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 pt-20 sm:pt-32 pb-12 sm:pb-20 text-center">
         <motion.div {...fade(0.2, -20)}
-          className="inline-flex items-center gap-2 bg-[#C9A84C] text-[#0A1628] font-bold text-xs sm:text-sm px-4 sm:px-5 py-2 rounded-full mb-6">
+          className="inline-flex items-center gap-2 bg-[#C9A84C] text-[#0A1628] font-bold text-xs sm:text-sm px-4 sm:px-5 py-2 rounded-full mb-4 sm:mb-6">
           <GraduationCap className="w-4 h-4" aria-hidden="true" />
           {admissionsOpen
             ? (fr ? `Admissions ${academicYear} ouvertes` : `Admissions for ${academicYear} are now open`)
@@ -37,14 +37,14 @@ export default function HeroSection({ title, subtitle, slides, overlay, interval
         </motion.h1>
         <motion.p {...fade(0.35, 0)} className="text-[#C9A84C] font-semibold text-sm sm:text-base mb-4">{siteShort}</motion.p>
 
-        <motion.p {...fade(0.4)} className="text-lg md:text-xl text-gray-100 mb-3 max-w-3xl mx-auto font-heading italic">
+        <motion.p {...fade(0.4)} className="text-base md:text-xl text-gray-100 mb-3 max-w-3xl mx-auto font-heading italic">
           &ldquo;{t('tagline')}&rdquo;
         </motion.p>
-        <motion.p {...fade(0.5, 0)} className="text-gray-200 mb-6 max-w-2xl mx-auto text-sm md:text-base">
+        <motion.p {...fade(0.5, 0)} className="hidden sm:block text-gray-200 mb-6 max-w-2xl mx-auto text-sm md:text-base">
           {subtitle || t('subtitle')}
         </motion.p>
 
-        <motion.figure {...fade(0.55, 0)} className="mb-7 max-w-2xl mx-auto flex flex-col sm:flex-row items-center gap-4 p-4 border-l-4 border-[#C9A84C] bg-black/25 rounded-r-xl text-left">
+        <motion.figure {...fade(0.55, 0)} className="hidden sm:flex mb-7 max-w-2xl mx-auto flex-col sm:flex-row items-center gap-4 p-4 border-l-4 border-[#C9A84C] bg-black/25 rounded-r-xl text-left">
           <Image src="/images/Founder.jpeg" alt={fr ? 'Prof. Zacharias Tanee Fomum, fondateur' : 'Prof. Zacharias Tanee Fomum, founder'}
             width={72} height={72} className="rounded-full border-2 border-[#C9A84C] object-cover w-[72px] h-[72px] flex-shrink-0" />
           <div>
@@ -53,15 +53,15 @@ export default function HeroSection({ title, subtitle, slides, overlay, interval
           </div>
         </motion.figure>
 
-        <motion.div {...fade(0.7)} className="flex flex-col sm:flex-row gap-3 sm:gap-4 justify-center">
+        <motion.div {...fade(0.7)} className="grid grid-cols-2 sm:flex sm:flex-row gap-3 sm:gap-4 justify-center">
           {admissionsOpen && (
             <Link href={`/${locale}/admission/apply`}
-              className="inline-flex items-center justify-center gap-2 bg-[#C9A84C] text-[#0A1628] font-bold px-8 py-4 rounded-xl hover:bg-[#E8C96A] transition text-base md:text-lg shadow-lg shadow-[#C9A84C]/20">
+              className="inline-flex items-center justify-center gap-2 bg-[#C9A84C] text-[#0A1628] font-bold px-4 sm:px-8 py-3.5 sm:py-4 rounded-xl hover:bg-[#E8C96A] transition text-sm sm:text-base md:text-lg shadow-lg shadow-[#C9A84C]/20">
               <GraduationCap className="w-5 h-5" aria-hidden="true" /> {t('cta_apply')}
             </Link>
           )}
           <Link href={`/${locale}/schools`}
-            className="inline-flex items-center justify-center gap-2 border-2 border-white/40 text-white font-bold px-8 py-4 rounded-xl hover:bg-white/10 transition text-base md:text-lg">
+            className="inline-flex items-center justify-center gap-2 border-2 border-white/40 text-white font-bold px-4 sm:px-8 py-3.5 sm:py-4 rounded-xl hover:bg-white/10 transition text-sm sm:text-base md:text-lg">
             <BookOpen className="w-5 h-5" aria-hidden="true" /> {t('cta_explore')} <ArrowRight className="w-4 h-4" aria-hidden="true" />
           </Link>
         </motion.div>

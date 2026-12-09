@@ -13,7 +13,7 @@ export default function LatestNews({ posts }: { posts: BlogPostSummary[] }) {
   const cat = (k: string) => { const c = BLOG_CATEGORIES.find(c => c.key === k); return c ? (fr ? c.fr : c.en) : k; };
 
   return (
-    <section className="py-16 sm:py-20 bg-white" aria-labelledby="news-heading">
+    <section className="py-8 sm:py-20 bg-white" aria-labelledby="news-heading">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="flex items-end justify-between mb-10 gap-4">
           <div>
@@ -24,7 +24,7 @@ export default function LatestNews({ posts }: { posts: BlogPostSummary[] }) {
             {fr ? 'Voir tout' : 'View all'} <ArrowRight className="w-4 h-4" aria-hidden="true" />
           </Link>
         </div>
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+        <div className="flex overflow-x-auto no-scrollbar snap-x snap-mandatory gap-4 -mx-4 px-4 pb-2 md:mx-0 md:px-0 md:grid md:grid-cols-3 md:gap-6 md:overflow-visible [&>*]:min-w-[80%] [&>*]:snap-start md:[&>*]:min-w-0">
           {posts.slice(0, 3).map(post => (
             <Link key={post.id} href={`/${locale}/blog/${post.slug}`}
               className="group bg-white rounded-2xl overflow-hidden border border-gray-100 shadow-sm hover:shadow-lg hover:-translate-y-1 transition-all">

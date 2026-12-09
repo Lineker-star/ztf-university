@@ -1,6 +1,7 @@
 'use client';
 import { useMemo, useState } from 'react';
-import { Search, Plus, Pencil, Copy, Trash2, Percent, Check, X, AlertCircle } from 'lucide-react';
+import { Search, Plus, Pencil, Copy, Trash2, Percent, Check, X, AlertCircle, LayoutGrid, List } from 'lucide-react';
+import { LEVEL_BADGE, findLevel, levelAdminLabel } from '@/lib/cms/levels';
 import Modal from '@/components/ui/Modal';
 import { ConfirmModal } from '@/components/admin/ConfirmModal';
 import { showToast } from '@/components/admin/Toast';
@@ -11,7 +12,7 @@ import { parseFeeLines, toNum } from './types';
 type Db = { from: (t: string) => any }; // eslint-disable-line @typescript-eslint/no-explicit-any
 
 const EMPTY: Omit<ProgramRow, 'id'> = {
-  institute_id: null, school_id: null, field_id: null, name_en: '', name_fr: '', level: 'BSc', duration_years: 3,
+  institute_id: null, school_id: null, field_id: null, name_en: '', name_fr: '', level: 'HND', level_code: 'hnd', duration_years: 2,
   entry_requirement_en: '', entry_requirement_fr: '', description_en: '', description_fr: '',
   tuition_fee_xaf: null, registration_fee_xaf: null, other_fees_json: [], fee_notes_en: '', fee_notes_fr: '',
   is_online: false, is_active: true, is_featured: false, display_order: 0,
@@ -53,14 +54,18 @@ export default function ProgramsPanel({ data, db, reload, afterSave }: { data: A
   const [saving, setSaving] = useState(false);
   const [deleting, setDeleting] = useState<ProgramRow | null>(null);
   const [bulkOpen, setBulkOpen] = useState(false);
+  const [view, setView] = useState<'matrix' | 'list'>('matrix');
 
   const instName = (id: string | null) => data.institutes.find(i => i.id === id)?.code_en || '—';
   const schoolName = (id: string | null) => data.schools.find(s => s.id === id)?.name_en || '';
   const fieldName = (id: string | null) => data.fields.find(f => f.id === id)?.name_en || '';
-  const levels = useMemo(() => Array.from(new Set(data.programs.map(p => p.level || '').filter(Boolean))).sort(), [data.programs]);
+  const levelOf = (p: ProgramRow) => findLevel(data.levels, p.level_code);
+  const levelLabel = (p: ProgramRow) => { const l = levelOf(p); return l ? levelAdminLabel(l) : p.level || '—'; };
+  const levelChip = (p: ProgramRow) => LEVEL_BADGE[levelOf(p)?.color || 'gray'] || LEVEL_BADGE.gray;
+  const levelCounts = useMemo(() => Object.fromEntries(data.levels.map(l => [l.code, data.programs.filter(p => p.level_code === l.code).length])), [data.levels, data.programs]);
 
   const filtered = data.programs.filter(p =>
-    (!inst || p.institute_id === inst) && (!school || p.school_id === school) && (!level || p.level === level) &&
+    (!inst || p.institute_id === inst) && (!school || p.school_id === school) && (!level || p.level_code === level) &&
     (!onlyMissing || p.tuition_fee_xaf === null) &&
     (!q || `${p.name_en} ${p.name_fr} ${fieldName(p.field_id)}`.toLowerCase().includes(q.toLowerCase())));
 
@@ -84,9 +89,15 @@ export default function ProgramsPanel({ data, db, reload, afterSave }: { data: A
     if (!editing) return;
     if (!editing.name_en.trim()) { showToast('The programme name (English) is required.', 'error'); return; }
     if (!editing.institute_id) { showToast('Choose the institute this programme belongs to.', 'error'); return; }
+    if (!editing.level_code) { showToast('Choose the level (HND/BTS, BTech/Licence Pro, MTech/Master Pro, MBA…).', 'error'); return; }
+    const dup = data.programs.find(x => x.id !== editing.id && x.level_code === editing.level_code && x.institute_id === editing.institute_id
+      && (x.school_id || null) === (editing.school_id || null) && x.name_en.trim().toLowerCase() === editing.name_en.trim().toLowerCase());
+    if (dup) { showToast('This specialty already exists at that level. Edit the existing one instead.', 'error'); return; }
     setSaving(true);
     const fees = parseFeeLines(editing.other_fees_json).filter(f => f.label_en.trim() && f.amount > 0);
-    const row = { ...editing, name_fr: editing.name_fr || editing.name_en, other_fees_json: fees, updated_at: new Date().toISOString() };
+    const lv = findLevel(data.levels, editing.level_code);
+    const row = { ...editing, level: lv?.short_en || editing.level, name_fr: editing.name_fr || editing.name_en, other_fees_json: fees, updated_at: new Date().toISOString() };
+    if (!data.levelsReady) delete (row as Partial<ProgramRow>).level_code; // column added by migration 006
     const { id, ...rest } = row;
     const res = id ? await db.from('cms_programs').update(rest).eq('id', id) : await db.from('cms_programs').insert(rest);
     setSaving(false);
@@ -140,14 +151,26 @@ export default function ProgramsPanel({ data, db, reload, afterSave }: { data: A
           </select>
           <select aria-label="Filter by level" value={level} onChange={ev => setLevel(ev.target.value)} className="border border-gray-300 rounded-lg px-3 py-2 text-sm">
             <option value="">All levels</option>
-            {levels.map(l => <option key={l} value={l}>{l}</option>)}
+            {data.levels.map(l => <option key={l.code} value={l.code}>{levelAdminLabel(l)} ({levelCounts[l.code] || 0})</option>)}
           </select>
+        </div>
+        <div role="radiogroup" aria-label="Level" className="flex flex-wrap gap-1.5 mt-3">
+          {[{ code: '', label: 'All levels', n: data.programs.length }, ...data.levels.filter(l => levelCounts[l.code] || l.is_active).map(l => ({ code: l.code, label: levelAdminLabel(l), n: levelCounts[l.code] || 0 }))].map(o => (
+            <button key={o.code || 'all'} type="button" role="radio" aria-checked={level === o.code} onClick={() => setLevel(o.code)}
+              className={`px-3 py-1.5 rounded-full text-xs font-semibold border transition ${level === o.code ? 'bg-[#0A1628] text-white border-[#0A1628]' : 'bg-white text-gray-700 border-gray-200 hover:border-[#C9A84C]'}`}>
+              {o.label} <span className="opacity-60">{o.n}</span>
+            </button>
+          ))}
         </div>
         <div className="flex flex-wrap items-center gap-3 mt-3">
           <label className="flex items-center gap-2 text-sm text-gray-700">
             <input type="checkbox" checked={onlyMissing} onChange={ev => setOnlyMissing(ev.target.checked)} className="accent-[#C9A84C]" /> Only programmes without a tuition fee
           </label>
           <span className="text-sm text-gray-500 ml-auto">{filtered.length} of {data.programs.length} programmes · {selected.size} selected</span>
+          <div className="inline-flex rounded-lg border border-gray-200 p-0.5" role="group" aria-label="View">
+            <button type="button" onClick={() => setView('matrix')} aria-pressed={view === 'matrix'} className={`px-2.5 py-1.5 rounded-md text-xs font-semibold inline-flex items-center gap-1 ${view === 'matrix' ? 'bg-[#0A1628] text-white' : 'text-gray-600'}`}><LayoutGrid className="w-3.5 h-3.5" aria-hidden="true" />By specialty</button>
+            <button type="button" onClick={() => setView('list')} aria-pressed={view === 'list'} className={`px-2.5 py-1.5 rounded-md text-xs font-semibold inline-flex items-center gap-1 ${view === 'list' ? 'bg-[#0A1628] text-white' : 'text-gray-600'}`}><List className="w-3.5 h-3.5" aria-hidden="true" />List</button>
+          </div>
           <Button variant="secondary" onClick={() => setBulkOpen(true)} disabled={filtered.length === 0}><Percent className="w-4 h-4" aria-hidden="true" />Bulk adjust fees</Button>
           <Button variant="gold" onClick={() => setEditing({ ...EMPTY, institute_id: inst || data.institutes[0]?.id || null, school_id: school || null })}>
             <Plus className="w-4 h-4" aria-hidden="true" />Add programme
@@ -155,6 +178,10 @@ export default function ProgramsPanel({ data, db, reload, afterSave }: { data: A
         </div>
       </Card>
 
+      {view === 'matrix' ? (
+        <SpecialtyMatrix data={data} rows={filtered} db={db} reload={reload} afterSave={afterSave} saveFee={saveFee}
+          onEdit={p => setEditing({ ...p, other_fees_json: parseFeeLines(p.other_fees_json) })} />
+      ) : (
       <Card className="overflow-hidden">
         {filtered.length === 0 ? <EmptyState title="No programmes match these filters." /> : (
           <div className="overflow-x-auto">
@@ -181,7 +208,7 @@ export default function ProgramsPanel({ data, db, reload, afterSave }: { data: A
                       <p className="text-xs text-gray-500">{[instName(p.institute_id), schoolName(p.school_id), fieldName(p.field_id)].filter(Boolean).join(' › ')}</p>
                       {parseFeeLines(p.other_fees_json).length > 0 && <p className="text-xs text-[#7a6228] mt-0.5">+ {parseFeeLines(p.other_fees_json).length} other fee(s)</p>}
                     </td>
-                    <td className="p-3 whitespace-nowrap"><Badge tone="blue">{p.level || '—'}</Badge>{p.duration_years ? <span className="text-xs text-gray-500 ml-1">{p.duration_years} yr</span> : null}</td>
+                    <td className="p-3 whitespace-nowrap"><span className={`text-xs font-bold px-2 py-0.5 rounded-full ${levelChip(p)}`}>{levelLabel(p)}</span>{p.duration_years ? <span className="text-xs text-gray-500 ml-1">{p.duration_years} yr</span> : null}</td>
                     <td className="p-3"><div className="flex justify-end"><FeeCell label={`Tuition for ${p.name_en}`} value={p.tuition_fee_xaf} onSave={v => saveFee(p, 'tuition_fee_xaf', v)} /></div></td>
                     <td className="p-3"><div className="flex justify-end"><FeeCell label={`Registration for ${p.name_en}`} value={p.registration_fee_xaf} onSave={v => saveFee(p, 'registration_fee_xaf', v)} /></div></td>
                     <td className="p-3">
@@ -197,7 +224,7 @@ export default function ProgramsPanel({ data, db, reload, afterSave }: { data: A
                     <td className="p-3">
                       <div className="flex justify-end gap-1">
                         <button type="button" onClick={() => setEditing({ ...p, other_fees_json: parseFeeLines(p.other_fees_json) })} className="p-2 rounded-lg hover:bg-gray-100 text-gray-600" aria-label={`Edit ${p.name_en}`}><Pencil className="w-4 h-4" /></button>
-                        <button type="button" onClick={() => { const { id: _id, ...rest } = p; void _id; setEditing({ ...rest, name_en: `${p.name_en} (copy)`, other_fees_json: parseFeeLines(p.other_fees_json) }); }} className="p-2 rounded-lg hover:bg-gray-100 text-gray-600" aria-label={`Duplicate ${p.name_en}`}><Copy className="w-4 h-4" /></button>
+                        <button type="button" onClick={() => { const { id: _id, ...rest } = p; void _id; setEditing({ ...rest, level_code: '', level: '', tuition_fee_xaf: null, registration_fee_xaf: null, other_fees_json: [] }); }} className="p-2 rounded-lg hover:bg-gray-100 text-gray-600" aria-label={`Add another level of ${p.name_en}`} title="Add the same specialty at another level"><Copy className="w-4 h-4" /></button>
                         <button type="button" onClick={() => setDeleting(p)} className="p-2 rounded-lg hover:bg-red-50 text-red-600" aria-label={`Delete ${p.name_en}`}><Trash2 className="w-4 h-4" /></button>
                       </div>
                     </td>
@@ -208,6 +235,7 @@ export default function ProgramsPanel({ data, db, reload, afterSave }: { data: A
           </div>
         )}
       </Card>
+      )}
       <p className="text-xs text-gray-500 mt-2">Tip: click a fee, type the new amount and press Enter — it saves instantly. Leave it empty to show “Contact admissions”.</p>
 
       <Modal isOpen={!!e} onClose={() => setEditing(null)} title={e?.id ? 'Edit programme' : 'Add programme'} size="xl">
@@ -226,10 +254,9 @@ export default function ProgramsPanel({ data, db, reload, afterSave }: { data: A
                 options={[{ value: '', label: '— None —' }, ...fieldsFor(e.institute_id, e.school_id).map(f => ({ value: f.id, label: f.name_en }))]} />
             </div>
             <div className="grid md:grid-cols-4 gap-4">
-              <div>
-                <TextField label="Level" value={e.level} onChange={v => set({ level: v })} list="level-options" hint="e.g. BSc, HND, MSc, Certificate" />
-                <datalist id="level-options">{levels.map(l => <option key={l} value={l} />)}</datalist>
-              </div>
+              <SelectField label="Level *" value={e.level_code || ''} hint="Manage levels in the Levels tab"
+                onChange={v => { const l = findLevel(data.levels, v); set({ level_code: v || null, level: l?.short_en || '', duration_years: e.id ? e.duration_years : l?.default_duration_years ?? e.duration_years }); }}
+                options={[{ value: '', label: 'Select…' }, ...data.levels.map(l => ({ value: l.code, label: `${levelAdminLabel(l)} — ${l.name_en}` }))]} />
               <TextField label="Duration (years)" type="number" min={0} step="0.5" value={e.duration_years} onChange={v => set({ duration_years: v === '' ? null : Number(v) })} />
               <TextField label="Display order" type="number" value={e.display_order} onChange={v => set({ display_order: Number(v) || 0 })} />
             </div>
@@ -356,5 +383,132 @@ function BulkAdjust({ open, onClose, targets, scopeLabel, db, done }: {
         </div>
       </div>
     </Modal>
+  );
+}
+
+/**
+ * Matrix view: one row per specialty, one column per level (HND/BTS, BTech/Licence Pro,
+ * MTech/Master Pro, MBA…). Each cell holds that level's tuition, or "+ Add" when the
+ * specialty is not offered at that level.
+ */
+function SpecialtyMatrix({ data, rows, db, reload, afterSave, saveFee, onEdit }: {
+  data: AcademicData; rows: ProgramRow[]; db: Db; reload: () => Promise<void>; afterSave: () => void;
+  saveFee: (p: ProgramRow, key: 'tuition_fee_xaf' | 'registration_fee_xaf', v: number | null) => Promise<boolean>;
+  onEdit: (p: ProgramRow) => void;
+}) {
+  const [adding, setAdding] = useState<string | null>(null);
+  const [removing, setRemoving] = useState<ProgramRow | null>(null);
+  const keyOf = (p: ProgramRow) => [p.institute_id, p.school_id || '', p.field_id || '', p.name_en.trim().toLowerCase()].join('|');
+
+  // Columns: levels in use within the current rows, plus active higher-education levels for the institutes shown.
+  const usedCodes = new Set(rows.map(p => p.level_code).filter(Boolean) as string[]);
+  const columns = data.levels.filter(l => usedCodes.has(l.code) || (l.is_active && ['hnd', 'btech', 'mtech', 'mba'].includes(l.code) && rows.some(r => data.institutes.find(i => i.id === r.institute_id)?.kind !== 'vocational')));
+
+  // Group every programme (not only filtered rows) so cells show all levels of a matching specialty.
+  const groups = new Map<string, { key: string; first: ProgramRow; byLevel: Map<string, ProgramRow> }>();
+  for (const p of rows) {
+    const k = keyOf(p);
+    if (!groups.has(k)) groups.set(k, { key: k, first: p, byLevel: new Map() });
+  }
+  for (const p of data.programs) {
+    const g = groups.get(keyOf(p));
+    if (g && p.level_code && !g.byLevel.has(p.level_code)) g.byLevel.set(p.level_code, p);
+  }
+  const byInstitute = data.institutes
+    .map(i => ({ inst: i, items: [...groups.values()].filter(g => g.first.institute_id === i.id) }))
+    .filter(x => x.items.length);
+  const where = (p: ProgramRow) => [data.schools.find(s => s.id === p.school_id)?.name_en, data.fields.find(f => f.id === p.field_id)?.name_en].filter(Boolean).join(' › ');
+
+  const addLevel = async (base: ProgramRow, code: string) => {
+    if (!data.levelsReady) { showToast('Run the database update (migration 006) first.', 'error'); return; }
+    const lv = findLevel(data.levels, code);
+    setAdding(`${keyOf(base)}:${code}`);
+    const { id: _id, ...rest } = base; void _id;
+    const row = {
+      ...rest, level_code: code, level: lv?.short_en || code, duration_years: lv?.default_duration_years ?? base.duration_years,
+      tuition_fee_xaf: null, registration_fee_xaf: null, other_fees_json: [], fee_notes_en: '', fee_notes_fr: '',
+      entry_requirement_en: '', entry_requirement_fr: '', is_featured: false, updated_at: new Date().toISOString(),
+    };
+    delete (row as Record<string, unknown>).created_at;
+    const { error } = await db.from('cms_programs').insert(row);
+    setAdding(null);
+    if (error) showToast(`Could not add: ${error.message}`, 'error');
+    else { showToast(`${base.name_en} — ${lv ? levelAdminLabel(lv) : code} added. Enter its fee.`); await reload(); afterSave(); }
+  };
+
+  const removeLevel = async () => {
+    if (!removing) return;
+    const { error } = await db.from('cms_programs').delete().eq('id', removing.id);
+    setRemoving(null);
+    if (error) showToast(error.message, 'error'); else { showToast('Level removed from this specialty.'); await reload(); afterSave(); }
+  };
+
+  if (!groups.size) return <Card><EmptyState title="No programmes match these filters." /></Card>;
+
+  return (
+    <div className="space-y-5">
+      {byInstitute.map(({ inst, items }) => (
+        <Card key={inst.id} className="overflow-hidden">
+          <div className="px-4 py-3 bg-[#0A1628] text-white flex items-center justify-between">
+            <p className="font-bold text-sm">{inst.code_en} — {inst.name_en}</p>
+            <span className="text-xs text-white/70">{items.length} specialt{items.length > 1 ? 'ies' : 'y'}</span>
+          </div>
+          <div className="overflow-x-auto">
+            <table className="w-full text-sm">
+              <thead className="bg-gray-50 text-gray-600 text-xs uppercase tracking-wide">
+                <tr>
+                  <th className="p-3 text-left min-w-[220px]">Specialty</th>
+                  {columns.map(l => (
+                    <th key={l.code} className="p-3 text-center whitespace-nowrap">
+                      <span className={`px-2 py-0.5 rounded-full normal-case text-[11px] font-bold ${LEVEL_BADGE[l.color] || LEVEL_BADGE.gray}`}>{levelAdminLabel(l)}</span>
+                      <span className="block normal-case font-normal text-[10px] text-gray-400 mt-1">tuition / {l.fee_period === 'programme' ? 'programme' : 'year'} (XAF)</span>
+                    </th>
+                  ))}
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-gray-100">
+                {items.map(g => (
+                  <tr key={g.key} className="hover:bg-gray-50/50">
+                    <td className="p-3 align-top">
+                      <p className="font-semibold text-[#0A1628]">{g.first.name_en}</p>
+                      <p className="text-xs text-gray-500">{where(g.first) || '—'}</p>
+                    </td>
+                    {columns.map(l => {
+                      const p = g.byLevel.get(l.code);
+                      const busy = adding === `${g.key}:${l.code}`;
+                      return (
+                        <td key={l.code} className="p-2 align-top text-center">
+                          {p ? (
+                            <div className={`inline-flex flex-col items-center gap-1 ${p.is_active === false ? 'opacity-50' : ''}`}>
+                              <FeeCell label={`${l.short_en} tuition for ${p.name_en}`} value={p.tuition_fee_xaf} onSave={v => saveFee(p, 'tuition_fee_xaf', v)} />
+                              <div className="flex items-center gap-1 text-[11px] text-gray-500">
+                                {p.duration_years ? <span>{p.duration_years} yr</span> : null}
+                                {p.is_active === false && <span className="text-gray-600 font-semibold">hidden</span>}
+                                <button type="button" onClick={() => onEdit(p)} className="p-1 rounded hover:bg-gray-100" aria-label={`Edit ${p.name_en} ${l.short_en}`} title="Edit details, registration & other fees"><Pencil className="w-3 h-3" /></button>
+                                <button type="button" onClick={() => setRemoving(p)} className="p-1 rounded hover:bg-red-50 text-red-600" aria-label={`Remove ${l.short_en} from ${p.name_en}`} title="Remove this level"><X className="w-3 h-3" /></button>
+                              </div>
+                            </div>
+                          ) : (
+                            <button type="button" onClick={() => addLevel(g.first, l.code)} disabled={busy || !data.levelsReady}
+                              className="text-xs font-semibold text-gray-400 hover:text-[#0A1628] border border-dashed border-gray-300 hover:border-[#C9A84C] rounded-lg px-3 py-1.5 disabled:opacity-40"
+                              aria-label={`Offer ${g.first.name_en} at ${l.short_en} level`}>
+                              {busy ? '…' : <><Plus className="w-3 h-3 inline -mt-0.5" aria-hidden="true" /> Add</>}
+                            </button>
+                          )}
+                        </td>
+                      );
+                    })}
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </Card>
+      ))}
+      <p className="text-xs text-gray-500">Amber cells have no fee yet (the website shows “Contact us”). “+ Add” offers the specialty at that level; “×” removes that level only.</p>
+      <ConfirmModal open={!!removing} title="Remove level"
+        message={`Remove ${removing ? levelAdminLabel(findLevel(data.levels, removing.level_code) || { short_en: removing.level || '', short_fr: '' }) : ''} from “${removing?.name_en}”? Its fees for that level will be deleted. Other levels stay.`}
+        onConfirm={removeLevel} onCancel={() => setRemoving(null)} />
+    </div>
   );
 }

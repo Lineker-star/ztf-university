@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { revalidatePath } from 'next/cache';
+import { revalidatePath, revalidateTag } from 'next/cache';
 import { requireAdmin } from '@/lib/auth/admin';
 import { isSameOrigin } from '@/lib/security';
 
@@ -9,5 +9,6 @@ export async function POST(req: NextRequest) {
   const session = await requireAdmin();
   if (session instanceof Response) return session;
   revalidatePath('/', 'layout');
+  revalidateTag('chatbot', { expire: 0 }); // AI assistant knowledge
   return NextResponse.json({ success: true, at: new Date().toISOString() });
 }

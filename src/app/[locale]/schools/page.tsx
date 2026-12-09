@@ -43,6 +43,7 @@ export default async function SchoolsPage({ params }: { params: Promise<{ locale
       <SchoolsClient
         locale={locale}
         tree={tree}
+        levels={academic.levels}
         preregistrationFee={Number(settings.preregistration_fee || 0) || null}
         feesNote={isFr ? settings.fees_note_fr : settings.fees_note_en}
       />

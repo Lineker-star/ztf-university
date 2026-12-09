@@ -1,4 +1,5 @@
 import type { InstituteKind } from '@/data/academic';
+import type { Level } from './levels';
 
 export type { InstituteKind };
 
@@ -49,7 +50,9 @@ export interface Program {
   field_id: string | null;
   name_en: string;
   name_fr: string;
+  /** Legacy display label (English). Prefer level_code + levelShort(). */
   level: string;
+  level_code: string | null;
   duration_years: number | null;
   entry_requirement_en: string;
   entry_requirement_fr: string;
@@ -58,6 +61,8 @@ export interface Program {
   tuition_fee_xaf: number | null;
   registration_fee_xaf: number | null;
   other_fees: FeeItem[];
+  fee_notes_en: string;
+  fee_notes_fr: string;
   is_online: boolean;
   display_order: number;
 }
@@ -67,6 +72,7 @@ export interface AcademicStructure {
   schools: School[];
   fields: Field[];
   programs: Program[];
+  levels: Level[];
   source: 'database' | 'fallback';
 }
 

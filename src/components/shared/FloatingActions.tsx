@@ -5,6 +5,7 @@ import { useLocale } from 'next-intl';
 import { ArrowUp, Share2, X } from 'lucide-react';
 import SocialIcon, { SOCIAL_COLORS } from './SocialIcon';
 import type { SocialLink } from '@/lib/cms/types';
+import ChatWidget from './ChatWidget';
 
 /** WhatsApp button, optional social speed-dial, back-to-top and the cookie notice. */
 export default function FloatingActions({ whatsapp, social }: { whatsapp: string; social: SocialLink[] }) {
@@ -56,6 +57,8 @@ export default function FloatingActions({ whatsapp, social }: { whatsapp: string
             </button>
           </div>
         )}
+
+        <ChatWidget />
 
         {whatsapp && (
           <a href={whatsapp} target="_blank" rel="noopener noreferrer" aria-label={fr ? 'Discuter sur WhatsApp' : 'Chat with us on WhatsApp'}

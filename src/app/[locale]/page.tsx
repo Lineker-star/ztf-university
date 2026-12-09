@@ -9,6 +9,8 @@ import AdmissionCTA from '@/components/home/AdmissionCTA';
 import LatestNews from '@/components/home/LatestNews';
 import ContactStrip from '@/components/home/ContactStrip';
 import AdBanner from '@/components/publicity/AdBanner';
+import AppQuickActions from '@/components/home/AppQuickActions';
+import InstallAppButton from '@/components/app/InstallAppButton';
 import { setRequestLocale } from 'next-intl/server';
 import {
   adsFor, getAcademicStructure, getAds, getAnnouncements, getBlogPosts, getHero, getHomeStats,
@@ -55,6 +57,8 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
         admissionsOpen={admissionsOpen}
         siteShort={t(settings, 'site_short', locale)}
       />
+      <AppQuickActions admissionsOpen={admissionsOpen} />
+      <InstallAppButton variant="banner" className="pt-6 lg:pt-10" />
       {announcements.length > 0 && (
         <section aria-label={fr ? 'Annonces' : 'Announcements'} className="bg-white pt-8">
           <div className="max-w-5xl mx-auto px-4 sm:px-6 space-y-3">
@@ -77,15 +81,16 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
       <StatsSection stats={getHomeStats(settings)} />
       <AdBanner ads={adsFor(ads, 'home_after_hero')} locale={locale} />
       <SchoolsPreview tree={buildTree(academic)} />
-      <FounderSection />
-      <WhyZTF />
+      {/* Long storytelling sections stay on desktop; the app view keeps them on their own pages. */}
+      <div className="hidden lg:block"><FounderSection /></div>
+      <div className="hidden lg:block"><WhyZTF /></div>
       <AdBanner ads={adsFor(ads, 'home_middle')} locale={locale} className="bg-gray-50" />
       {academic.programs.some(p => p.is_online) && <OnlineBanner />}
-      <PartnersSection partners={partners} locale={locale} />
+      <div className="hidden lg:block"><PartnersSection partners={partners} locale={locale} /></div>
       <AdmissionCTA academicYear={settings.academic_year} admissionsOpen={admissionsOpen} />
       <LatestNews posts={posts} />
       <AdBanner ads={adsFor(ads, 'home_before_footer')} locale={locale} />
-      <ContactStrip contact={contact} locale={locale} />
+      <div className="hidden lg:block"><ContactStrip contact={contact} locale={locale} /></div>
     </>
   );
 }

@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import { getAcademicStructure } from '@/lib/cms';
 import { instituteCode, schoolName } from '@/lib/cms/academic';
+import { findLevel, levelFull, levelShort } from '@/lib/cms/levels';
 import CmsHero from '@/components/shared/CmsHero';
 import ProgramsPageClient, { type ProgramCard } from './ProgramsPageClient';
 
@@ -18,7 +19,7 @@ export default async function SchoolsProgramsPage({
   searchParams,
 }: {
   params: Promise<{ locale: string }>;
-  searchParams: Promise<{ institute?: string; mode?: string; q?: string }>;
+  searchParams: Promise<{ institute?: string; mode?: string; q?: string; level?: string }>;
 }) {
   const { locale } = await params;
   const sp = await searchParams;
@@ -31,7 +32,14 @@ export default async function SchoolsProgramsPage({
       id: p.id,
       name_en: p.name_en,
       name_fr: p.name_fr,
-      level: p.level,
+      level: levelShort(academic.levels, p.level_code, locale, p.level),
+      levelFull: levelFull(academic.levels, p.level_code, locale, p.level),
+      levelCode: p.level_code || '',
+      levelColor: findLevel(academic.levels, p.level_code)?.color || 'gray',
+      levelOrder: findLevel(academic.levels, p.level_code)?.display_order ?? 99,
+      perProgramme: findLevel(academic.levels, p.level_code)?.fee_period === 'programme' || inst?.kind === 'vocational',
+      groupKey: [p.institute_id, p.school_id, p.field_id, p.name_en.trim().toLowerCase()].join('|'),
+      registration: p.registration_fee_xaf,
       duration: p.duration_years,
       tuition: p.tuition_fee_xaf,
       online: p.is_online,
@@ -63,6 +71,10 @@ export default async function SchoolsProgramsPage({
         initialInstitute={(sp.institute || 'all').toLowerCase()}
         initialMode={sp.mode === 'online' || sp.mode === 'campus' ? sp.mode : 'all'}
         initialQuery={sp.q || ''}
+        initialLevel={sp.level || 'all'}
+        levels={academic.levels
+          .filter(l => programs.some(p => p.levelCode === l.code))
+          .map(l => ({ code: l.code, label: levelShort(academic.levels, l.code, locale), full: levelFull(academic.levels, l.code, locale) }))}
       />
     </>
   );

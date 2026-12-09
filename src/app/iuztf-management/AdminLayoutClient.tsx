@@ -6,7 +6,7 @@ import { useRouter, usePathname } from 'next/navigation';
 import {
   Menu, X, LogOut, ChevronRight, LayoutDashboard, Home, Settings, ImageIcon, Info, Building2, Users, FlaskConical,
   ClipboardList, Images, FileText, PlaySquare, Megaphone, Mail, ShieldCheck, Share2, BadgeDollarSign, Handshake,
-  History, Rocket, ExternalLink, Loader2, Scale, Languages, LayoutList, type LucideIcon,
+  History, Rocket, ExternalLink, Loader2, Scale, Languages, LayoutList, Bot, type LucideIcon,
 } from 'lucide-react';
 import { ToastContainer, showToast } from '@/components/admin/Toast';
 import { publishSite } from '@/lib/admin/publish';
@@ -47,6 +47,7 @@ const NAV: NavGroup[] = [
       { label: 'Announcements', href: `${B}/announcements`, icon: Megaphone },
       { label: 'Social Media', href: `${B}/social`, icon: Share2 },
       { label: 'Partners', href: `${B}/partners`, icon: Handshake },
+      { label: 'AI Assistant & App', href: `${B}/assistant`, icon: Bot },
     ],
   },
   {

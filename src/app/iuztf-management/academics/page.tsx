@@ -1,21 +1,24 @@
 'use client';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Building2, Layers, GraduationCap, Wallet, Plus, Pencil, Trash2, Loader2 } from 'lucide-react';
+import { Building2, Layers, GraduationCap, Wallet, Plus, Pencil, Trash2, Loader2, Award } from 'lucide-react';
 import Modal from '@/components/ui/Modal';
 import { ConfirmModal } from '@/components/admin/ConfirmModal';
 import { showToast } from '@/components/admin/Toast';
 import { Badge, Button, Card, EmptyState, MigrationNotice, PageHeader, SelectField, TextArea, TextField, Toggle } from '@/components/admin/ui';
 import { publishSite } from '@/lib/admin/publish';
 import ProgramsPanel from './ProgramsPanel';
+import LevelsPanel from './LevelsPanel';
+import { DEFAULT_LEVELS, levelCodeFromLabel, parseLevelRow } from '@/lib/cms/levels';
 import type { AcademicData, FieldRow, InstituteRow, SchoolRow } from './types';
 import { COLORS, KINDS, colorName } from './types';
 
-type Tab = 'programs' | 'institutes' | 'schools' | 'fields' | 'settings';
+type Tab = 'programs' | 'levels' | 'institutes' | 'schools' | 'fields' | 'settings';
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 type Db = any;
 
 const TABS: { key: Tab; label: string; icon: typeof Building2 }[] = [
   { key: 'programs', label: 'Programmes & Fees', icon: GraduationCap },
+  { key: 'levels', label: 'Levels (HND, BTech, MTech, MBA…)', icon: Award },
   { key: 'institutes', label: 'Institutes', icon: Building2 },
   { key: 'schools', label: 'Schools', icon: Layers },
   { key: 'fields', label: 'Fields / Domains', icon: Layers },
@@ -37,9 +40,10 @@ export default function AcademicsAdminPage() {
   const load = useCallback(async (client?: Db) => {
     const c = client || db;
     if (!c) return;
-    const [i, s, f, p] = await Promise.all([
+    const [i, s, f, p, l] = await Promise.all([
       c.from('cms_institutes').select('*'), c.from('cms_schools').select('*'),
       c.from('cms_fields').select('*'), c.from('cms_programs').select('*'),
+      c.from('cms_program_levels').select('*').order('display_order'),
     ]);
     const err = i.error || s.error || f.error || p.error;
     if (err) showToast(`Could not load data: ${err.message}`, 'error');
@@ -49,7 +53,11 @@ export default function AcademicsAdminPage() {
       institutes,
       schools: ((s.data || []) as SchoolRow[]).sort(byOrder),
       fields: ((f.data || []) as FieldRow[]).sort(byOrder),
-      programs: ((p.data || []) as AcademicData['programs']).sort(byOrder),
+      programs: ((p.data || []) as AcademicData['programs'])
+        .map(r => ({ ...r, level_code: r.level_code ?? levelCodeFromLabel(r.level) }))
+        .sort(byOrder),
+      levels: !l.error && l.data?.length ? (l.data as Record<string, unknown>[]).map(parseLevelRow) : DEFAULT_LEVELS,
+      levelsReady: !l.error && (!p.data?.length || 'level_code' in (p.data[0] || {})),
     });
   }, [db]);
 
@@ -71,7 +79,7 @@ export default function AcademicsAdminPage() {
 
   const reload = useCallback(() => load(), [load]);
   const counts = useMemo(() => data ? {
-    programs: data.programs.length, institutes: data.institutes.length, schools: data.schools.length, fields: data.fields.length,
+    levels: data.levels.length, programs: data.programs.length, institutes: data.institutes.length, schools: data.schools.length, fields: data.fields.length,
   } : null, [data]);
 
   return (
@@ -79,6 +87,7 @@ export default function AcademicsAdminPage() {
       <PageHeader title="Academics — Structure & Fees"
         description="Manage institutes, schools, fields/domains and programmes, and keep tuition and registration fees accurate. Changes appear on the website automatically within a minute." />
       {needsMigration && <MigrationNotice what="Editing the academic structure" />}
+      {data && !needsMigration && !data.levelsReady && <MigrationNotice what="Separate levels (HND/BTS, BTech/Licence Pro, MTech/Master Pro, MBA) with their own fees" />}
       {data && data.institutes.length > 0 && data.programs.length === 0 && (
         <div className="bg-blue-50 border border-blue-200 text-blue-900 rounded-xl p-4 mb-6 text-sm">
           No programmes are stored in the database yet, so the website is showing the built-in catalogue. Running <code className="bg-blue-100 px-1 rounded">supabase/RUN_IN_SQL_EDITOR.sql</code> imports the full catalogue here so you can edit it.
@@ -103,6 +112,7 @@ export default function AcademicsAdminPage() {
       ) : (
         <div role="tabpanel">
           {tab === 'programs' && <ProgramsPanel data={data} db={db} reload={reload} afterSave={afterSave} />}
+          {tab === 'levels' && <LevelsPanel data={data} db={db} reload={reload} afterSave={afterSave} />}
           {tab === 'institutes' && <InstitutesPanel data={data} db={db} reload={reload} afterSave={afterSave} />}
           {tab === 'schools' && <SchoolsPanel data={data} db={db} reload={reload} afterSave={afterSave} />}
           {tab === 'fields' && <FieldsPanel data={data} db={db} reload={reload} afterSave={afterSave} />}

@@ -14,6 +14,7 @@ export interface CatalogProgram {
   name_en: string;
   name_fr: string;
   level: string;
+  level_fr?: string;
   tuition: number | null;
   school_en: string;
   school_fr: string;
@@ -351,7 +352,7 @@ function ApplicationFormInner({ catalog, academicYear, admissionsOpen, contactPh
                 className={`${ic(!!errors.program_applied)} disabled:bg-gray-100`} aria-invalid={errors.program_applied ? true : undefined}>
                 <option value="">{group ? f('Select a programme', 'Choisir un programme') : f('Choose an institute first', "Choisissez d'abord un institut")}</option>
                 {group?.programs.map(p => (
-                  <option key={p.id} value={p.id}>{isFr ? p.name_fr : p.name_en}{p.level ? ` — ${p.level}` : ''}</option>
+                  <option key={p.id} value={p.id}>{isFr ? p.name_fr : p.name_en}{p.level ? ` — ${isFr ? p.level_fr || p.level : p.level}` : ''}</option>
                 ))}
               </select>
             </FormField>

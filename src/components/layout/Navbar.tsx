@@ -6,6 +6,7 @@ import { useLocale, useTranslations } from 'next-intl';
 import { useState, useEffect, useRef, useId } from 'react';
 import { ChevronDown, GraduationCap } from 'lucide-react';
 import LanguageSwitcher from './LanguageSwitcher';
+import InstallAppButton from '@/components/app/InstallAppButton';
 import SocialIcon from '@/components/shared/SocialIcon';
 import type { SocialLink } from '@/lib/cms/types';
 import { isOptimizable } from '@/lib/utils';
@@ -159,6 +160,7 @@ export default function Navbar({ brand, institutes, social, admissionsOpen }: {
                 ))}
               </div>
             )}
+            <InstallAppButton variant="header" className="h-9 lg:h-10 lg:px-3" />
             <LanguageSwitcher />
             {admissionsOpen && (
               <Link href={`${base}/admission/apply`}

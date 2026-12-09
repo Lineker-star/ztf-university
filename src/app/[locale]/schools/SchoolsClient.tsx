@@ -5,6 +5,7 @@ import { ChevronDown, ArrowRight, GraduationCap, Wrench, Building2, Info } from 
 import type { InstituteTree } from '@/lib/cms/academic';
 import { colorOf, KIND_LABEL } from '@/lib/cms/academic';
 import type { Program } from '@/lib/cms/types';
+import { type Level, findLevel, levelBadgeClass, levelFull, levelShort } from '@/lib/cms/levels';
 
 type Tab = 'institutes' | 'schools' | 'fees' | 'vocational';
 
@@ -18,8 +19,15 @@ function FeeCell({ amount, fr }: { amount: number | null; fr: boolean }) {
     : <span className="text-gray-500 text-xs italic">{fr ? 'Nous contacter' : 'Contact us'}</span>;
 }
 
-function ProgramTable({ programs, fr, locale, showDuration = true }: { programs: Program[]; fr: boolean; locale: string; showDuration?: boolean }) {
+/** Sort specialties A–Z, then by level order, so the levels of one specialty sit together. */
+function sortByLevel(programs: Program[], levels: Level[]) {
+  const ord = (p: Program) => findLevel(levels, p.level_code)?.display_order ?? 99;
+  return [...programs].sort((a, b) => a.display_order - b.display_order || a.name_en.localeCompare(b.name_en) || ord(a) - ord(b));
+}
+
+function ProgramTable({ programs, fr, locale, levels, showDuration = true }: { programs: Program[]; fr: boolean; locale: string; levels: Level[]; showDuration?: boolean }) {
   if (!programs.length) return null;
+  const rows = sortByLevel(programs, levels);
   return (
     <div className="overflow-x-auto -mx-1">
       <table className="w-full text-sm min-w-[520px]">
@@ -35,7 +43,7 @@ function ProgramTable({ programs, fr, locale, showDuration = true }: { programs:
           </tr>
         </thead>
         <tbody className="divide-y divide-gray-100">
-          {programs.map(p => (
+          {rows.map(p => (
             <tr key={p.id} className="hover:bg-[#C9A84C]/5">
               <th scope="row" className="p-2.5 text-[#0A1628] font-semibold text-left align-top">
                 {fr ? p.name_fr : p.name_en}
@@ -46,12 +54,23 @@ function ProgramTable({ programs, fr, locale, showDuration = true }: { programs:
                   </span>
                 )}
               </th>
-              <td className="p-2.5 text-gray-700 align-top whitespace-nowrap">{p.level || '—'}</td>
+              <td className="p-2.5 align-top whitespace-nowrap">
+                {p.level_code || p.level ? (
+                  <span title={levelFull(levels, p.level_code, locale, p.level)}
+                    className={`text-[11px] font-bold px-2 py-0.5 rounded-full ${levelBadgeClass(findLevel(levels, p.level_code))}`}>
+                    {levelShort(levels, p.level_code, locale, p.level)}
+                  </span>
+                ) : '—'}
+              </td>
               {showDuration && <td className="p-2.5 text-gray-700 align-top whitespace-nowrap">{p.duration_years ? `${p.duration_years} ${fr ? (p.duration_years > 1 ? 'ans' : 'an') : (p.duration_years > 1 ? 'yrs' : 'yr')}` : '—'}</td>}
               <td className="p-2.5 text-gray-600 align-top text-xs">{(fr ? p.entry_requirement_fr : p.entry_requirement_en) || '—'}</td>
-              <td className="p-2.5 text-right align-top"><FeeCell amount={p.tuition_fee_xaf} fr={fr} /></td>
               <td className="p-2.5 text-right align-top">
-                <Link href={`/${locale}/admission/apply?program=${encodeURIComponent(p.name_en)}#apply-form`}
+                <FeeCell amount={p.tuition_fee_xaf} fr={fr} />
+                {p.registration_fee_xaf ? <span className="block text-[11px] text-gray-500">{fr ? 'Inscription' : 'Registration'}: {fmt(p.registration_fee_xaf, fr)}</span> : null}
+                {(fr ? p.fee_notes_fr : p.fee_notes_en) && <span className="block text-[11px] text-gray-500 max-w-[220px] ml-auto">{fr ? p.fee_notes_fr : p.fee_notes_en}</span>}
+              </td>
+              <td className="p-2.5 text-right align-top">
+                <Link href={`/${locale}/admission/apply?program=${encodeURIComponent(p.id)}#apply-form`}
                   className="text-xs font-bold text-[#0A1628] underline decoration-[#C9A84C] underline-offset-2 hover:text-[#8a6d27] whitespace-nowrap">
                   {fr ? 'Postuler' : 'Apply'}
                 </Link>
@@ -87,11 +106,15 @@ function Disclosure({ title, meta, children, defaultOpen = false, id }: {
   );
 }
 
-export default function SchoolsClient({ locale, tree, preregistrationFee, feesNote }: {
-  locale: string; tree: InstituteTree[]; preregistrationFee: number | null; feesNote: string;
+export default function SchoolsClient({ locale, tree, levels, preregistrationFee, feesNote }: {
+  locale: string; tree: InstituteTree[]; levels: Level[]; preregistrationFee: number | null; feesNote: string;
 }) {
   const fr = locale === 'fr';
   const [tab, setTab] = useState<Tab>('institutes');
+  const [feeLevel, setFeeLevel] = useState('all');
+  const usedLevels = levels.filter(l => tree.some(i => i.programs.some(p => p.level_code === l.code)));
+  const byFeeLevel = (list: Program[]) => feeLevel === 'all' ? list : list.filter(p => p.level_code === feeLevel);
+  const activeLevel = findLevel(levels, feeLevel);
 
   const academic = tree.filter(i => i.kind !== 'vocational');
   const vocational = tree.filter(i => i.kind === 'vocational');
@@ -226,7 +249,7 @@ export default function SchoolsClient({ locale, tree, preregistrationFee, feesNo
                       {s.programs.length > 0 && (
                         <>
                           <p className="text-xs font-bold text-gray-500 uppercase tracking-wider mb-2">{fr ? 'Programmes & frais' : 'Programmes & fees'}</p>
-                          <ProgramTable programs={s.programs} fr={fr} locale={locale} />
+                          <ProgramTable programs={s.programs} fr={fr} locale={locale} levels={levels} />
                         </>
                       )}
                     </Disclosure>
@@ -249,13 +272,35 @@ export default function SchoolsClient({ locale, tree, preregistrationFee, feesNo
                 </div>
               )}
             </div>
-            {tree.map(inst => inst.programs.length > 0 && (
-              <Disclosure key={inst.id} id={`fees-${inst.id}`} defaultOpen
-                title={`${fr ? inst.code_fr : inst.code_en} — ${fr ? inst.name_fr : inst.name_en}`}
-                meta={`${inst.programs.length} ${fr ? 'programmes' : 'programmes'}`}>
-                <ProgramTable programs={inst.programs} fr={fr} locale={locale} showDuration={inst.kind !== 'vocational'} />
-              </Disclosure>
-            ))}
+            {usedLevels.length > 1 && (
+              <div>
+                <p id="fee-level-label" className="text-xs font-bold text-gray-600 uppercase tracking-wider mb-2">{fr ? 'Choisir le niveau' : 'Choose a level'}</p>
+                <div role="radiogroup" aria-labelledby="fee-level-label" className="flex gap-2 overflow-x-auto pb-1 -mx-1 px-1 snap-x">
+                  {[{ code: 'all', label: fr ? 'Tous les niveaux' : 'All levels' }, ...usedLevels.map(l => ({ code: l.code, label: levelShort(levels, l.code, locale) }))].map(o => (
+                    <button key={o.code} type="button" role="radio" aria-checked={feeLevel === o.code} onClick={() => setFeeLevel(o.code)}
+                      className={`snap-start flex-shrink-0 px-4 py-2 rounded-full text-sm font-semibold border transition ${feeLevel === o.code ? 'bg-[#C9A84C] border-[#C9A84C] text-[#0A1628] shadow' : 'bg-white border-gray-200 text-gray-700 hover:border-[#C9A84C]'}`}>
+                      {o.label}
+                    </button>
+                  ))}
+                </div>
+                {activeLevel && (
+                  <p className="mt-3 text-sm text-gray-700 bg-white border border-gray-200 rounded-xl p-3">
+                    <strong>{levelFull(levels, activeLevel.code, locale)}</strong>
+                    {(fr ? activeLevel.description_fr : activeLevel.description_en) ? <> — {fr ? activeLevel.description_fr : activeLevel.description_en}</> : null}
+                  </p>
+                )}
+              </div>
+            )}
+            {tree.map(inst => {
+              const list = byFeeLevel(inst.programs);
+              return list.length > 0 && (
+                <Disclosure key={inst.id} id={`fees-${inst.id}`} defaultOpen
+                  title={`${fr ? inst.code_fr : inst.code_en} — ${fr ? inst.name_fr : inst.name_en}`}
+                  meta={`${list.length} ${fr ? 'programmes' : 'programmes'}`}>
+                  <ProgramTable programs={list} fr={fr} locale={locale} levels={levels} showDuration={inst.kind !== 'vocational'} />
+                </Disclosure>
+              );
+            })}
           </div>
         )}
 
@@ -278,11 +323,11 @@ export default function SchoolsClient({ locale, tree, preregistrationFee, feesNo
                     {inst.fields.map(fl => (
                       <Disclosure key={fl.id} id={`vf-${fl.id}`} title={fr ? fl.name_fr : fl.name_en}
                         meta={`(${fl.programs.length} ${fr ? 'spécialités' : 'specialties'})`}>
-                        <ProgramTable programs={fl.programs} fr={fr} locale={locale} showDuration={false} />
+                        <ProgramTable programs={fl.programs} fr={fr} locale={locale} levels={levels} showDuration={false} />
                       </Disclosure>
                     ))}
                     {inst.fields.length === 0 && inst.programs.length > 0 && (
-                      <ProgramTable programs={inst.programs} fr={fr} locale={locale} showDuration={false} />
+                      <ProgramTable programs={inst.programs} fr={fr} locale={locale} levels={levels} showDuration={false} />
                     )}
                   </div>
                 </div>

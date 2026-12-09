@@ -11,7 +11,7 @@ function CountUp({ value }: { value: string }) {
 
   useEffect(() => {
     if (!ref.current) return;
-    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) { setCount(target); return; }
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) { const t = setTimeout(() => setCount(target), 0); return () => clearTimeout(t); }
     let interval: ReturnType<typeof setInterval> | undefined;
     const observer = new IntersectionObserver(([entry]) => {
       if (!entry.isIntersecting) return;
@@ -36,7 +36,7 @@ export default function StatsSection({ stats }: { stats: HomeStat[] }) {
   if (!stats.length) return null;
   const cols = stats.length >= 6 ? 'lg:grid-cols-6' : stats.length === 5 ? 'lg:grid-cols-5' : 'lg:grid-cols-4';
   return (
-    <section className="bg-[#0A1628] py-12 border-y border-[#C9A84C]/20" aria-label={fr ? 'Chiffres clés' : 'Key figures'}>
+    <section className="bg-[#0A1628] py-6 sm:py-12 border-y border-[#C9A84C]/20" aria-label={fr ? 'Chiffres clés' : 'Key figures'}>
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <dl className={`grid grid-cols-2 md:grid-cols-3 ${cols} gap-6 text-center`}>
           {stats.map((s, i) => (

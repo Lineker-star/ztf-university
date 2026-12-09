@@ -19,6 +19,7 @@ pnpm dev                     # http://localhost:3000
 | `SUPABASE_SERVICE_ROLE_KEY` | yes (server only) | Admin APIs: sessions, users, signed document URLs |
 | `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS` | for email (preferred) | Any mailbox, e.g. Hostinger `smtp.hostinger.com` / 465 |
 | `RESEND_API_KEY` | for email (alternative) | Resend; used when SMTP is not set, or as a fallback |
+| `ANTHROPIC_API_KEY` | for AI answers | AI assistant (Admin → AI Assistant & App). Without it the assistant answers by keyword search over the CMS |
 | `EMAIL_FROM` | for email | Sender, e.g. `IU-ZTF <admissions@yourdomain>` |
 | `ADMIN_NOTIFY_EMAIL` | for email | Inbox notified of new applications and messages |
 | `NEXT_PUBLIC_SITE_URL` | optional | Canonical URL used by the sitemap and emails |
@@ -37,7 +38,7 @@ To regenerate the academic seed after editing `scripts/generate-academic-seed.mj
 
 ## Admin CMS (`/iuztf-management`)
 
-Only active users in `admin_users` can sign in. Sign-in is two-step: password, then a 6-digit code emailed to the admin (requires `RESEND_API_KEY`); the database's `is_admin()` also requires the verified session. The portal is reachable only after visiting the secret entry link `https://<site>/<entry path>`, where the entry path is set in Vercel (`ADMIN_ENTRY_PATH`) or in the private table `admin_private_settings` (key `admin_entry_path`). It is never stored in this repository; without it every admin page returns 404. Each save republishes the public site within seconds; the **Publish** button forces an immediate refresh.
+Only active users in `admin_users` can sign in. Sign-in is two-step: password, then a 6-digit code emailed to the admin (requires SMTP_* or `RESEND_API_KEY`); the database's `is_admin()` also requires the verified session. The portal is reachable only after visiting the secret entry link `https://<site>/<entry path>`, where the entry path is set in Vercel (`ADMIN_ENTRY_PATH`) or in the private table `admin_private_settings` (key `admin_entry_path`). It is never stored in this repository; without it every admin page returns 404. Each save republishes the public site within seconds; the **Publish** button forces an immediate refresh.
 
 - **Overview**: KPIs, items needing attention, latest applications and messages.
 - **Admissions**: Applications (status changes, private documents through signed links, bilingual email notifications) and Messages (reply by email).
@@ -59,3 +60,10 @@ The site is available in 10 languages. Interface text comes from `src/messages/*
 - `pnpm build` / `pnpm start`: production build and server.
 - `pnpm lint`: ESLint.
 - `node scripts/seed.mjs`: optional seed. Requires `NEXT_PUBLIC_SUPABASE_URL` and `SUPABASE_SERVICE_ROLE_KEY` in the environment.
+
+
+## Levels, AI assistant and mobile app
+
+- **Levels** (Admin → Structure & Fees → Levels): HND/BTS, BTech/Licence Pro, MTech/Master Pro, MBA, Diploma, Vocational. French pages show the French name, all other languages the English one. Each programme row is one specialty at one level with its own fees; the **By specialty** view shows one fee column per level and “+ Add” to offer a specialty at another level. Requires migration `006_levels_chatbot_app.sql`.
+- **AI assistant** (`/api/chat`): answers from the live CMS (programmes, levels, fees, settings, page text, news, faculty) plus the official Q&A in Admin → AI Assistant & App. Visitor questions are logged in `chatbot_logs` for admins.
+- **Mobile app**: the site is an installable PWA (`public/site.webmanifest`, `public/sw.js`, network-first pages), so installed apps always show the latest published content. “Get the app” buttons appear in the header, home page and app menu; an optional Android APK link can be set in the admin.

@@ -138,3 +138,9 @@ img, video, iframe { max-width: 100%; }
   body { user-select: none; -webkit-user-select: none; }
   input, textarea, [contenteditable], p, h1, h2, h3, li, td { user-select: text; -webkit-user-select: text; }
 }
+
+/* Horizontal chip rows / carousels without a visible scrollbar */
+@utility no-scrollbar {
+  scrollbar-width: none;
+  &::-webkit-scrollbar { display: none; }
+}

@@ -9,6 +9,7 @@ import AnnouncementBar from '@/components/publicity/AnnouncementBar';
 import PopupAd from '@/components/publicity/PopupAd';
 import AutoTranslate from '@/components/shared/AutoTranslate';
 import MobileAppBar from '@/components/layout/MobileAppBar';
+import AppShell from '@/components/app/AppShell';
 import '../globals.css';
 import { locales } from '@/lib/i18n/request';
 import { adsFor, getAcademicStructure, getAds, getPhones, getSettings, getSocialLinks, t, whatsappHref } from '@/lib/cms';
@@ -137,6 +138,11 @@ export default async function LocaleLayout({
       <body>
         <a href="#main-content" className="skip-link" translate="no">{nav('skip')}</a>
         <NextIntlClientProvider messages={messages} locale={locale}>
+          <AppShell config={{
+            apkUrl: settings.android_apk_url || '',
+            installEnabled: settings.app_install_enabled !== 'false',
+            siteUrl: SITE_URL.includes('vercel.app') ? 'https://www.ztfuniversity.com' : SITE_URL,
+          }}>
           <div className="fixed top-0 inset-x-0 z-50 bg-[#0A1628] pt-[env(safe-area-inset-top)]">
             <AnnouncementBar ads={adsFor(ads, 'announcement_bar')} locale={locale} />
             <Navbar
@@ -164,6 +170,7 @@ export default async function LocaleLayout({
           <FloatingActions whatsapp={contact.whatsapp} social={social.filter(s => s.show_floating && s.platform !== 'whatsapp')} />
           <PopupAd ads={adsFor(ads, 'popup')} locale={locale} />
           <AutoTranslate locale={locale} enabled={settings.auto_translate !== 'false'} />
+          </AppShell>
         </NextIntlClientProvider>
       </body>
     </html>

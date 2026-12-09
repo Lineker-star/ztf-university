@@ -17,7 +17,7 @@ export interface FieldRow {
 export interface FeeLine { label_en: string; label_fr: string; amount: number }
 export interface ProgramRow {
   id: string; institute_id: string | null; school_id: string | null; field_id: string | null;
-  name_en: string; name_fr: string; level: string | null; duration_years: number | null;
+  name_en: string; name_fr: string; level: string | null; level_code?: string | null; duration_years: number | null;
   entry_requirement_en: string | null; entry_requirement_fr: string | null;
   description_en: string | null; description_fr: string | null;
   tuition_fee_xaf: number | null; registration_fee_xaf: number | null; other_fees_json: FeeLine[] | string | null;
@@ -25,7 +25,15 @@ export interface ProgramRow {
   is_online: boolean | null; is_active: boolean | null; is_featured: boolean | null; display_order: number | null;
 }
 
-export interface AcademicData { institutes: InstituteRow[]; schools: SchoolRow[]; fields: FieldRow[]; programs: ProgramRow[] }
+export type { Level as LevelRow } from '@/lib/cms/levels';
+import type { Level } from '@/lib/cms/levels';
+
+export interface AcademicData {
+  institutes: InstituteRow[]; schools: SchoolRow[]; fields: FieldRow[]; programs: ProgramRow[];
+  levels: Level[];
+  /** False until migration 006 has been run (no level table / level_code column yet). */
+  levelsReady: boolean;
+}
 
 export const KINDS = [
   { value: 'higher_institute', label: 'Higher Institute' },

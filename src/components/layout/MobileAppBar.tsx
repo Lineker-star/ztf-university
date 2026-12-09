@@ -6,14 +6,14 @@ import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import {
   Home, GraduationCap, Newspaper, LayoutGrid, BookOpen, Info, School, Users, FlaskConical, Images, PlaySquare,
-  Mail, Phone, X, Download, ClipboardList, Share,
+  Mail, Phone, X, ClipboardList, Bot, Wallet,
 } from 'lucide-react';
+import InstallAppButton from '@/components/app/InstallAppButton';
+import { openChat } from '@/components/shared/ChatWidget';
 import { LanguageGrid } from './LanguageSwitcher';
 import SocialIcon from '@/components/shared/SocialIcon';
 import type { SocialLink } from '@/lib/cms/types';
 import type { NavInstitute } from './Navbar';
-
-interface BeforeInstallPromptEvent extends Event { prompt: () => Promise<void>; userChoice: Promise<{ outcome: string }> }
 
 /**
  * App-style navigation for phones and tablets (< lg): a bottom tab bar and a
@@ -30,20 +30,8 @@ export default function MobileAppBar({ institutes, social, admissionsOpen, conta
   const [open, setOpen] = useState(false);
   const [lastPath, setLastPath] = useState(pathname);
   if (lastPath !== pathname) { setLastPath(pathname); setOpen(false); }
-  const [installEvt, setInstallEvt] = useState<BeforeInstallPromptEvent | null>(null);
-  const [isIos, setIsIos] = useState(false);
-  const [standalone, setStandalone] = useState(false);
   const closeRef = useRef<HTMLButtonElement>(null);
-
-  useEffect(() => {
-    const onPrompt = (e: Event) => { e.preventDefault(); setInstallEvt(e as BeforeInstallPromptEvent); };
-    window.addEventListener('beforeinstallprompt', onPrompt);
-    const t = setTimeout(() => {
-      setIsIos(/iphone|ipad|ipod/i.test(navigator.userAgent));
-      setStandalone(window.matchMedia('(display-mode: standalone)').matches || (navigator as Navigator & { standalone?: boolean }).standalone === true);
-    }, 0);
-    return () => { window.removeEventListener('beforeinstallprompt', onPrompt); clearTimeout(t); };
-  }, []);
+  const fr = locale === 'fr';
 
   useEffect(() => {
     if (!open) return;
@@ -68,6 +56,7 @@ export default function MobileAppBar({ institutes, social, admissionsOpen, conta
   const tiles = [
     { href: `${base}/about`, label: nav('about_short'), Icon: Info },
     { href: `${base}/schools`, label: nav('schools_short'), Icon: School },
+    { href: `${base}/schools#fees`, label: fr ? 'Frais' : 'Fees', Icon: Wallet },
     { href: `${base}/admission`, label: nav('admission'), Icon: ClipboardList },
     { href: `${base}/faculty`, label: nav('faculty_short'), Icon: Users },
     { href: `${base}/research`, label: nav('research_short'), Icon: FlaskConical },
@@ -75,13 +64,6 @@ export default function MobileAppBar({ institutes, social, admissionsOpen, conta
     { href: `${base}/media`, label: nav('media'), Icon: PlaySquare },
     { href: `${base}/contact`, label: nav('contact'), Icon: Mail },
   ];
-
-  const install = async () => {
-    if (!installEvt) return;
-    await installEvt.prompt();
-    await installEvt.userChoice.catch(() => null);
-    setInstallEvt(null);
-  };
 
   return (
     <>
@@ -134,7 +116,15 @@ export default function MobileAppBar({ institutes, social, admissionsOpen, conta
             </div>
 
             <div className="overflow-y-auto overscroll-contain px-4 pb-[calc(1.25rem+env(safe-area-inset-bottom))] space-y-5">
-              <ul className="grid grid-cols-4 gap-2.5">
+              <button type="button" onClick={() => { setOpen(false); setTimeout(() => openChat(), 120); }}
+                className="w-full bg-gradient-to-r from-[#C9A84C] to-[#E8C96A] text-[#0A1628] rounded-2xl p-4 flex items-center gap-3 text-start shadow-sm active:scale-[.98] transition">
+                <span className="w-11 h-11 rounded-xl bg-[#0A1628] text-[#C9A84C] flex items-center justify-center flex-shrink-0"><Bot className="w-6 h-6" aria-hidden="true" /></span>
+                <span className="flex-1 min-w-0">
+                  <span className="block text-sm font-bold">{fr ? 'Assistant IA' : 'AI Assistant'}</span>
+                  <span className="block text-xs opacity-80">{fr ? 'Filières, frais, orientation, carrières…' : 'Programmes, fees, orientation, careers…'}</span>
+                </span>
+              </button>
+              <ul className="grid grid-cols-3 gap-2.5">
                 {tiles.map(t => (
                   <li key={t.href}>
                     <Link href={t.href} aria-current={isActive(t.href) ? 'page' : undefined}
@@ -203,22 +193,7 @@ export default function MobileAppBar({ institutes, social, admissionsOpen, conta
                 </section>
               )}
 
-              {!standalone && (installEvt || isIos) && (
-                <section className="bg-white rounded-2xl shadow-sm p-4 flex items-center gap-3">
-                  <span className="w-11 h-11 rounded-xl bg-[#C9A84C]/15 text-[#8a6d1f] flex items-center justify-center flex-shrink-0">
-                    <Download className="w-5 h-5" aria-hidden="true" />
-                  </span>
-                  <div className="flex-1 min-w-0">
-                    <p className="text-sm font-bold text-[#0A1628]">{nav('install_app')}</p>
-                    <p className="text-xs text-gray-500">
-                      {installEvt ? nav('install_hint') : <>{nav('install_ios_1')} <Share className="inline w-3.5 h-3.5 -mt-0.5" aria-hidden="true" /> {nav('install_ios_2')}</>}
-                    </p>
-                  </div>
-                  {installEvt && (
-                    <button type="button" onClick={install} className="px-3 py-2 rounded-xl bg-[#0A1628] text-white text-sm font-semibold active:scale-95">{nav('install')}</button>
-                  )}
-                </section>
-              )}
+              <InstallAppButton variant="tile" />
             </div>
           </div>
         </div>,
