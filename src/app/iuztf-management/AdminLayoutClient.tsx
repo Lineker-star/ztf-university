@@ -11,7 +11,7 @@ import {
 import { ToastContainer, showToast } from '@/components/admin/Toast';
 import { publishSite } from '@/lib/admin/publish';
 
-type NavItem = { label: string; href: string; icon: LucideIcon; badge?: 'pendingApps' | 'unreadMessages'; superOnly?: boolean };
+type NavItem = { label: string; href: string; icon: LucideIcon; badge?: 'pendingApps' | 'unreadMessages' | 'newJobs'; superOnly?: boolean };
 type NavGroup = { title: string; items: NavItem[] };
 
 const B = '/iuztf-management';
@@ -20,7 +20,7 @@ const NAV: NavGroup[] = [
   {
     title: 'Admissions', items: [
       { label: 'Applications', href: `${B}/admissions`, icon: ClipboardList, badge: 'pendingApps' },
-      { label: 'Careers (lecturers)', href: `${B}/careers`, icon: Briefcase },
+      { label: 'Careers (lecturers)', href: `${B}/careers`, icon: Briefcase, badge: 'newJobs' },
       { label: 'Messages', href: `${B}/contact`, icon: Mail, badge: 'unreadMessages' },
     ],
   },
@@ -74,6 +74,7 @@ export default function AdminLayoutClient({ children }: { children: React.ReactN
   const [admin, setAdmin] = useState<AdminInfo | null>(null);
   const [unreadMessages, setUnreadMessages] = useState(0);
   const [pendingApps, setPendingApps] = useState(0);
+  const [newJobs, setNewJobs] = useState(0);
   const [publishing, setPublishing] = useState(false);
   const pathname = usePathname() || B;
   const router = useRouter();
@@ -83,12 +84,14 @@ export default function AdminLayoutClient({ children }: { children: React.ReactN
     try {
       const { createClientClient } = await import('@/lib/supabase/client');
       const supabase = createClientClient();
-      const [msgs, apps] = await Promise.all([
+      const [msgs, apps, jobs] = await Promise.all([
         supabase.from('contact_messages').select('id', { count: 'exact', head: true }).eq('is_read', false),
         supabase.from('applications').select('id', { count: 'exact', head: true }).eq('status', 'pending'),
+        supabase.from('job_applications').select('id', { count: 'exact', head: true }).eq('status', 'new'),
       ]);
       setUnreadMessages(msgs.count ?? 0);
       setPendingApps(apps.count ?? 0);
+      setNewJobs(jobs.count ?? 0);
     } catch { /* tables may not exist yet */ }
   }, []);
 
@@ -119,13 +122,16 @@ export default function AdminLayoutClient({ children }: { children: React.ReactN
         .channel('admin_badges')
         .on('postgres_changes', { event: '*', schema: 'public', table: 'contact_messages' }, loadBadges)
         .on('postgres_changes', { event: '*', schema: 'public', table: 'applications' }, loadBadges)
+        .on('postgres_changes', { event: '*', schema: 'public', table: 'job_applications' }, loadBadges)
         .subscribe();
       cleanup = () => { supabase.removeChannel(channel); };
     })();
     return () => cleanup?.();
   }, [isPublic, admin, loadBadges]);
 
-  useEffect(() => { setSidebarOpen(false); }, [pathname]);
+  // Close the mobile sidebar after navigating (adjusting state during render, as React recommends).
+  const [lastPath, setLastPath] = useState(pathname);
+  if (pathname !== lastPath) { setLastPath(pathname); setSidebarOpen(false); }
 
   const handleLogout = async () => {
     try {
@@ -145,7 +151,7 @@ export default function AdminLayoutClient({ children }: { children: React.ReactN
 
   if (isPublic) return <>{children}<ToastContainer /></>;
 
-  const badges = { unreadMessages, pendingApps };
+  const badges = { unreadMessages, pendingApps, newJobs };
   const isSuper = admin?.role === 'super_admin';
   const current = NAV.flatMap(g => g.items).filter(i => i.href === pathname || (i.href !== B && pathname.startsWith(i.href)))
     .sort((a, b) => b.href.length - a.href.length)[0];
@@ -220,9 +226,9 @@ export default function AdminLayoutClient({ children }: { children: React.ReactN
               {current && current.href !== B && (<><ChevronRight className="w-3 h-3" aria-hidden="true" /><span className="text-[#0A1628] font-semibold">{current.label}</span></>)}
             </div>
             <div className="ml-auto flex items-center gap-2 sm:gap-3">
-              {(unreadMessages + pendingApps) > 0 && (
+              {(unreadMessages + pendingApps + newJobs) > 0 && (
                 <span className="hidden md:flex items-center gap-1.5 bg-red-50 border border-red-100 text-red-600 text-xs font-bold px-2.5 py-1 rounded-full">
-                  <span className="w-1.5 h-1.5 bg-red-500 rounded-full animate-pulse" /> {unreadMessages + pendingApps} pending
+                  <span className="w-1.5 h-1.5 bg-red-500 rounded-full animate-pulse" /> {unreadMessages + pendingApps + newJobs} pending
                 </span>
               )}
               <button type="button" onClick={handlePublish} disabled={publishing}

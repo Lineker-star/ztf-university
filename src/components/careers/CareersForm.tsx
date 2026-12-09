@@ -2,7 +2,8 @@
 import { createContext, useContext, useEffect, useId, useRef, useState } from 'react';
 import { useLocale } from 'next-intl';
 import { useL } from '@/lib/i18n/useL';
-import { JOB_FILE_TYPES, JOB_MAX_FILE, QUALIFICATIONS, type JobDocKey } from '@/lib/jobs';
+import { JOB_MAX_FILE, QUALIFICATIONS, type JobDocKey } from '@/lib/jobs';
+import { fileType, prepareFile, uploadSigned } from '@/lib/upload';
 import { AlertCircle, CheckCircle, Clock, Briefcase, ExternalLink, FileUp, Loader2, PenLine, Upload, X } from 'lucide-react';
 
 type Form = Record<string, string>;
@@ -37,6 +38,17 @@ const AVAILABILITY = [
   { en: 'Full-time availability', fr: 'Disponibilité à temps plein' },
 ];
 
+const DRAFT_KEY = 'ztf-careers-draft';
+const PDF_ACCEPT = 'application/pdf,.pdf';
+const ANY_ACCEPT = 'application/pdf,.pdf,image/jpeg,image/png,image/webp,.jpg,.jpeg,.png,.webp';
+
+/** Only known text fields from a saved draft (never trust its shape). */
+function pickKnown(d: Partial<Form>): Partial<Form> {
+  const out: Partial<Form> = {};
+  for (const k of Object.keys(INITIAL)) if (typeof d?.[k] === 'string') out[k] = (d[k] as string).slice(0, 8000);
+  return out;
+}
+
 const input = 'w-full rounded-xl border border-gray-300 bg-white px-3.5 py-2.5 text-[15px] sm:text-sm text-gray-900 placeholder:text-gray-400 focus:border-[#C9A84C] focus:outline-none focus:ring-2 focus:ring-[#C9A84C]/30 transition';
 
 export default function CareersForm({ institutes, externalUrl, externalLabel }: {
@@ -57,13 +69,38 @@ export default function CareersForm({ institutes, externalUrl, externalLabel }: 
   const [result, setResult] = useState<{ reference: string; missing: string[] } | null>(null);
   const honeypot = useRef<HTMLInputElement>(null);
   const topRef = useRef<HTMLDivElement>(null);
+  const [hasDraft, setHasDraft] = useState(false);
+  const clearDraft = () => {
+    try { localStorage.removeItem(DRAFT_KEY); } catch { /* ignore */ }
+    setForm(INITIAL); setAvailability([]); setFiles({}); setErrors({}); setAgree(false); setHasDraft(false);
+  };
+  const startedAt = useRef(0);
+  const restored = useRef(false);
 
-  // ?position=part_time|full_time from the position cards.
+  // After hydration: restore the saved draft, then apply ?position= from the position cards.
   useEffect(() => {
+    startedAt.current = Date.now();
+    let draft: Record<string, unknown> = {};
+    try { draft = JSON.parse(localStorage.getItem(DRAFT_KEY) || '{}') || {}; } catch { /* ignore */ }
     const p = new URLSearchParams(window.location.search).get('position');
+    const position = p === 'part_time' || p === 'full_time' ? p : undefined;
+    const known = pickKnown(draft as Partial<Form>);
     // eslint-disable-next-line react-hooks/set-state-in-effect -- read once after hydration
-    if (p === 'part_time' || p === 'full_time') setForm(f => (f.position_type ? f : { ...f, position_type: p }));
+    setForm(f => ({ ...f, ...known, ...(position ? { position_type: position } : {}) }));
+    const av = draft._availability;
+    if (Array.isArray(av)) setAvailability(av.filter((x): x is string => typeof x === 'string').slice(0, 10));
+    if (Object.values(known).some(v => v)) setHasDraft(true);
+    restored.current = true;
   }, []);
+
+  // Keep a draft of the typed answers (not the files) so nothing is lost on reload or a failed send.
+  useEffect(() => {
+    if (!restored.current || status === 'done') return;
+    const t = setTimeout(() => {
+      try { localStorage.setItem(DRAFT_KEY, JSON.stringify({ ...form, _availability: availability })); } catch { /* storage full or blocked */ }
+    }, 500);
+    return () => clearTimeout(t);
+  }, [form, availability, status]);
 
   const set = (k: string) => (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>) => {
     setForm(f => ({ ...f, [k]: e.target.value }));
@@ -71,16 +108,25 @@ export default function CareersForm({ institutes, externalUrl, externalLabel }: 
   };
 
   const required = L('This field is required.', 'Ce champ est obligatoire.');
-  const pickFile = (key: JobDocKey) => (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
+  const [preparing, setPreparing] = useState<JobDocKey | null>(null);
+  const pickFile = (key: JobDocKey) => async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const picked = e.target.files?.[0];
     e.target.value = '';
-    if (!file) return;
+    if (!picked) return;
+    const type = fileType(picked);
     let err = '';
-    if (!(JOB_FILE_TYPES as readonly string[]).includes(file.type)) err = L('Please choose a PDF, JPG, PNG or WEBP file.', 'Choisissez un fichier PDF, JPG, PNG ou WEBP.');
-    else if (key === 'cv' && file.type !== 'application/pdf') err = L('The CV must be a PDF file.', 'Le CV doit être un fichier PDF.');
-    else if (file.size > JOB_MAX_FILE) err = L('The file is larger than 10 MB.', 'Le fichier dépasse 10 Mo.');
+    let file: File | null = null;
+    if (type === 'heic') err = L('iPhone HEIC photos are not supported. Please choose a JPG or PDF (or set the camera to "Most compatible").', 'Les photos HEIC d’iPhone ne sont pas acceptées. Choisissez un JPG ou un PDF (ou réglez l’appareil photo sur « Le plus compatible »).');
+    else if (!type) err = L('Please choose a PDF, JPG, PNG or WEBP file.', 'Choisissez un fichier PDF, JPG, PNG ou WEBP.');
+    else if (key === 'cv' && type !== 'application/pdf') err = L('The CV must be a PDF file.', 'Le CV doit être un fichier PDF.');
+    else {
+      setPreparing(key);
+      file = await prepareFile(picked, type);
+      setPreparing(null);
+      if (file.size > JOB_MAX_FILE) { err = L('The file is larger than 10 MB. Please scan it at a lower resolution.', 'Le fichier dépasse 10 Mo. Numérisez-le avec une résolution plus faible.'); file = null; }
+    }
     setErrors(v => (err ? { ...v, [key]: err } : omit(v, key)));
-    if (!err) setFiles(f => ({ ...f, [key]: file }));
+    if (file) setFiles(f => ({ ...f, [key]: file }));
   };
 
   function validate(): Record<string, string> {
@@ -93,11 +139,13 @@ export default function CareersForm({ institutes, externalUrl, externalLabel }: 
     if (form.domain_of_expertise.trim().length < 2) e.domain_of_expertise = required;
     if (form.relevant_experience.trim().length < 20) e.relevant_experience = L('Describe your relevant experience (at least 20 characters).', 'Décrivez votre expérience pertinente (au moins 20 caractères).');
     if (form.linkedin_url && !/^https?:\/\/\S+\.\S+/.test(form.linkedin_url)) e.linkedin_url = L('Enter a full link starting with https://', 'Saisissez un lien complet commençant par https://');
-    for (const k of ['id_card', 'cv', 'certificate'] as const) if (!files[k] && !errors[k]) e[k] = L('Please upload this document.', 'Veuillez téléverser ce document.');
-    if (letterMode === 'upload' && !files.letter) e.letter = L('Please upload your letter or choose to write it.', 'Téléversez votre lettre ou choisissez de la rédiger.');
+    // Recomputed from scratch each time: earlier messages never block a corrected form.
+    const upload = L('Please upload this document.', 'Veuillez téléverser ce document.');
+    for (const k of ['id_card', 'cv', 'certificate'] as const) if (!files[k]) e[k] = errors[k] || upload;
+    if (letterMode === 'upload' && !files.letter) e.letter = errors.letter || L('Please upload your letter or choose to write it.', 'Téléversez votre lettre ou choisissez de la rédiger.');
     if (letterMode === 'write' && form.letter_text.trim().length < 100) e.letter_text = L('Write your letter to the Rector (at least 100 characters).', 'Rédigez votre lettre au Recteur (au moins 100 caractères).');
     if (!agree) e.agree = L('Please confirm that the information is accurate.', 'Veuillez confirmer l’exactitude des informations.');
-    return { ...errors, ...e };
+    return e;
   }
 
   async function submit(ev: React.FormEvent) {
@@ -107,8 +155,11 @@ export default function CareersForm({ institutes, externalUrl, externalLabel }: 
     if (Object.keys(e).length) {
       setMessage(L('Please correct the highlighted fields.', 'Veuillez corriger les champs signalés.'));
       setStatus('error');
-      const first = Object.keys(e)[0];
-      document.getElementById(`${uid}-${first}`)?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      const order = ['position_type', 'full_name', 'email', 'phone', 'highest_qualification', 'domain_of_expertise', 'linkedin_url', 'relevant_experience', 'id_card', 'cv', 'certificate', 'letter_text', 'letter', 'agree'];
+      const first = order.find(k => e[k]) || Object.keys(e)[0];
+      const el = document.getElementById(`${uid}-${first}`);
+      el?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      if (el instanceof HTMLInputElement || el instanceof HTMLTextAreaElement || el instanceof HTMLSelectElement) setTimeout(() => el.focus({ preventScroll: true }), 400);
       return;
     }
     setStatus('sending'); setMessage('');
@@ -125,7 +176,7 @@ export default function CareersForm({ institutes, externalUrl, externalLabel }: 
       const r = await fetch('/api/careers', {
         method: 'POST', headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          data, website: honeypot.current?.value || '',
+          data, hp: honeypot.current?.value || '', elapsed: Date.now() - startedAt.current,
           files: Object.fromEntries(Object.entries(docs).map(([k, f]) => [k, { type: f!.type, size: f!.size }])),
         }),
       });
@@ -134,23 +185,12 @@ export default function CareersForm({ institutes, externalUrl, externalLabel }: 
       if (!j.id) { setResult({ reference: j.reference, missing: [] }); setStatus('done'); return; }
 
       setStatus('uploading');
-      const { createClientClient } = await import('@/lib/supabase/client');
-      const storage = createClientClient().storage.from('job-documents');
-      const entries = Object.entries(docs) as [JobDocKey, File][];
-      let n = 0;
-      for (const [key, file] of entries) {
-        n += 1;
-        setProgress(`${n}/${entries.length} — ${L(DOC_LABELS[key].en, DOC_LABELS[key].fr)}`);
-        const up = j.uploads?.[key];
-        if (!up) continue;
-        // One retry for unstable mobile connections.
-        let res = await storage.uploadToSignedUrl(up.path, up.token, file, { contentType: file.type });
-        if (res.error) res = await storage.uploadToSignedUrl(up.path, up.token, file, { contentType: file.type });
-      }
+      await uploadSigned('job-documents', j.uploads, docs, (n, total) => setProgress(`${n}/${total}`));
       const done = await fetch('/api/careers', { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ id: j.id, ticket: j.ticket }) });
       const dj = await done.json().catch(() => ({}));
       setResult({ reference: j.reference, missing: dj.missing || [] });
       setStatus('done');
+      try { localStorage.removeItem(DRAFT_KEY); } catch { /* ignore */ }
       setTimeout(() => document.getElementById('apply')?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 50);
     } catch (err) {
       setStatus('error');
@@ -189,8 +229,16 @@ export default function CareersForm({ institutes, externalUrl, externalLabel }: 
   return (
     <Ctx.Provider value={{ uid, errors }}>
     <form onSubmit={submit} noValidate className="mt-6 space-y-5 sm:space-y-6">
-      <input ref={honeypot} type="text" name="website" tabIndex={-1} autoComplete="off" aria-hidden="true" className="hidden" />
+      <div aria-hidden="true" style={{ position: 'absolute', left: '-10000px', width: 1, height: 1, overflow: 'hidden' }}>
+        <input ref={honeypot} type="text" name="ztf_hp_note" tabIndex={-1} autoComplete="off" defaultValue="" />
+      </div>
 
+      {hasDraft && (
+        <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-blue-100 bg-blue-50 px-4 py-2.5 text-sm text-blue-900">
+          <span>{L('Your previous answers were restored on this device. Please choose your documents again.', 'Vos réponses précédentes ont été restaurées sur cet appareil. Veuillez choisir à nouveau vos documents.')}</span>
+          <button type="button" onClick={clearDraft} className="font-semibold underline underline-offset-2">{L('Start over', 'Recommencer')}</button>
+        </div>
+      )}
       <Section n={1} title={L('Position', 'Poste')}>
         <div className="sm:col-span-2" id={`${uid}-position_type`} role="radiogroup" aria-label={L('Position', 'Poste')}>
           <div className="grid gap-3 sm:grid-cols-2">
@@ -313,8 +361,8 @@ export default function CareersForm({ institutes, externalUrl, externalLabel }: 
       <Section n={5} title={L('Documents', 'Documents')}>
         {(['id_card', 'cv', 'certificate'] as const).map(k => (
           <FilePick key={k} id={`${uid}-${k}`} label={L(DOC_LABELS[k].en, DOC_LABELS[k].fr)} hint={L(DOC_LABELS[k].hint.en, DOC_LABELS[k].hint.fr)} required
-            file={files[k]} accept={k === 'cv' ? 'application/pdf' : 'application/pdf,image/jpeg,image/png,image/webp'}
-            onPick={pickFile(k)} onClear={() => setFiles(v => omit(v, k))} error={err(k)} chooseLabel={L('Choose a file', 'Choisir un fichier')} removeLabel={L('Remove', 'Retirer')} />
+            file={files[k]} accept={k === 'cv' ? PDF_ACCEPT : ANY_ACCEPT}
+            busy={preparing === k} onPick={pickFile(k)} onClear={() => setFiles(v => omit(v, k))} error={err(k)} chooseLabel={L('Choose a file', 'Choisir un fichier')} removeLabel={L('Remove', 'Retirer')} />
         ))}
       </Section>
 
@@ -338,7 +386,7 @@ export default function CareersForm({ institutes, externalUrl, externalLabel }: 
           </Field>
         ) : (
           <FilePick id={`${uid}-letter`} label={L(DOC_LABELS.letter.en, DOC_LABELS.letter.fr)} hint={L(DOC_LABELS.letter.hint.en, DOC_LABELS.letter.hint.fr)} required
-            file={files.letter} accept="application/pdf,image/jpeg,image/png,image/webp" onPick={pickFile('letter')}
+            file={files.letter} accept={ANY_ACCEPT} busy={preparing === 'letter'} onPick={pickFile('letter')}
             onClear={() => setFiles(v => omit(v, 'letter'))} error={err('letter')} chooseLabel={L('Choose a file', 'Choisir un fichier')} removeLabel={L('Remove', 'Retirer')} />
         )}
       </Section>
@@ -406,8 +454,8 @@ function Section({ n, title, children }: { n: number; title: string; children: R
   );
 }
 
-function FilePick({ id, label, hint, required, file, accept, onPick, onClear, error, chooseLabel, removeLabel }: {
-  id: string; label: string; hint: string; required?: boolean; file?: File; accept: string;
+function FilePick({ id, label, hint, required, file, accept, onPick, onClear, error, chooseLabel, removeLabel, busy }: {
+  id: string; label: string; hint: string; required?: boolean; file?: File; accept: string; busy?: boolean;
   onPick: (e: React.ChangeEvent<HTMLInputElement>) => void; onClear: () => void; error: React.ReactNode; chooseLabel: string; removeLabel: string;
 }) {
   return (
@@ -424,9 +472,9 @@ function FilePick({ id, label, hint, required, file, accept, onPick, onClear, er
         </div>
       ) : (
         <label className="flex flex-col sm:flex-row sm:items-center gap-2 sm:gap-3 rounded-xl border-2 border-dashed border-gray-300 p-4 cursor-pointer hover:border-[#C9A84C] hover:bg-[#FAF6EA] transition">
-          <span className="inline-flex items-center gap-2 text-sm font-semibold text-[#0A1628]"><Upload className="w-4 h-4 text-[#C9A84C]" aria-hidden="true" />{chooseLabel}</span>
+          <span className="inline-flex items-center gap-2 text-sm font-semibold text-[#0A1628]">{busy ? <Loader2 className="w-4 h-4 text-[#C9A84C] animate-spin" aria-hidden="true" /> : <Upload className="w-4 h-4 text-[#C9A84C]" aria-hidden="true" />}{chooseLabel}</span>
           <span className="text-xs text-gray-500">{hint} · 10 MB max</span>
-          <input type="file" accept={accept} onChange={onPick} className="sr-only" />
+          <input type="file" accept={accept} onChange={onPick} disabled={busy} className="sr-only" />
         </label>
       )}
       {error}

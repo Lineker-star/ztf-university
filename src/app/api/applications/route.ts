@@ -7,6 +7,7 @@ import { clientIp, escapeHtml, hashIp, isSameOrigin, rateLimit, singleLine } fro
 export const runtime = 'nodejs';
 
 const MAX_FILE = 5 * 1024 * 1024;
+const DOC_KEYS = ['photo', 'certificate', 'id_document'] as const;
 const ALLOWED = new Set(['image/jpeg', 'image/png', 'image/webp', 'application/pdf']);
 const EXT: Record<string, string> = { 'image/jpeg': 'jpg', 'image/png': 'png', 'image/webp': 'webp', 'application/pdf': 'pdf' };
 
@@ -24,13 +25,22 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: 'Too many submissions from this device. Please try again later.' }, { status: 429 });
   }
 
-  let form: FormData;
-  try { form = await req.formData(); } catch { return NextResponse.json({ error: 'Invalid submission' }, { status: 400 }); }
+  // Two formats: JSON (current form: files are then uploaded by the browser with signed links,
+  // so scans never hit the ~4.5 MB request limit) or multipart with the files (older clients).
+  const isJson = (req.headers.get('content-type') || '').includes('application/json');
+  let form: FormData | null = null;
+  let json: { data?: unknown; website?: string; files?: Record<string, { type?: string; size?: number }> } = {};
+  try {
+    if (isJson) json = await req.json();
+    else form = await req.formData();
+  } catch { return NextResponse.json({ error: 'Invalid submission' }, { status: 400 }); }
 
-  if (String(form.get('website') || '')) return NextResponse.json({ success: true, application_number: 'RECEIVED' });
+  // Autofill can fill the hidden anti-spam field, so a hit only flags the application.
+  const suspicious = Boolean(String((isJson ? json.website : form?.get('website')) || ''));
 
   let raw: unknown;
-  try { raw = JSON.parse(String(form.get('data') || '{}')); } catch { raw = null; }
+  if (isJson) raw = json.data;
+  else { try { raw = JSON.parse(String(form?.get('data') || '{}')); } catch { raw = null; } }
   const parsed = applicationSchema.safeParse(raw);
   if (!parsed.success) {
     return NextResponse.json({ error: 'Some required information is missing or invalid.', issues: parsed.error.issues.map(i => i.path.join('.')) }, { status: 400 });
@@ -39,8 +49,17 @@ export async function POST(req: NextRequest) {
 
   // Validate documents before touching storage.
   const files: Record<string, File> = {};
-  for (const key of ['photo', 'certificate', 'id_document'] as const) {
-    const f = form.get(key);
+  const declared: Record<string, string> = {};
+  for (const key of DOC_KEYS) {
+    if (isJson) {
+      const meta = json.files?.[key];
+      if (!meta) continue;
+      if (!meta.type || !ALLOWED.has(meta.type)) return NextResponse.json({ error: `${key} must be a JPG, PNG, WEBP or PDF file.` }, { status: 400 });
+      if (!meta.size || meta.size > MAX_FILE) return NextResponse.json({ error: `${key} is larger than 5 MB.` }, { status: 400 });
+      declared[key] = meta.type;
+      continue;
+    }
+    const f = form?.get(key);
     if (f instanceof File && f.size > 0) {
       if (f.size > MAX_FILE) return NextResponse.json({ error: `${key} is larger than 5 MB.` }, { status: 400 });
       if (!ALLOWED.has(f.type)) return NextResponse.json({ error: `${key} must be a JPG, PNG, WEBP or PDF file.` }, { status: 400 });
@@ -59,6 +78,15 @@ export async function POST(req: NextRequest) {
     const { error } = await admin.storage.from('application-documents').upload(path, file, { contentType: file.type, upsert: false });
     if (!error) paths[key] = path;
     else console.error(`applications: upload ${key} failed`, error.message);
+  }
+  // JSON mode: reserve the paths; the browser uploads to them right after this call.
+  // A path whose upload never arrives simply shows no document in the admin.
+  const uploads: Record<string, { path: string; token: string }> = {};
+  for (const [key, type] of Object.entries(declared)) {
+    const path = `${folder}/${key}.${EXT[type]}`;
+    const { data, error } = await admin.storage.from('application-documents').createSignedUploadUrl(path);
+    if (data?.token) { uploads[key] = { path, token: data.token }; paths[key] = path; }
+    else console.error(`applications: signed upload ${key} failed`, error?.message);
   }
 
   const programId = typeof (raw as Record<string, unknown>)?.program_id === 'string'
@@ -92,6 +120,7 @@ export async function POST(req: NextRequest) {
     agreed_to_terms: true,
     agreed_to_privacy: true,
     status: 'pending',
+    ...(suspicious ? { notes: 'Possible spam: the hidden anti-spam field was filled.' } : {}),
     photo_path: paths.photo,
     certificate_path: paths.certificate,
     id_document_path: paths.id_document,
@@ -132,5 +161,5 @@ export async function POST(req: NextRequest) {
     }),
   ]);
 
-  return NextResponse.json({ success: true, application_number: app.application_number });
+  return NextResponse.json({ success: true, application_number: app.application_number, uploads });
 }

@@ -34,9 +34,14 @@ export async function POST(req: NextRequest) {
   if (!rateLimit(`jobs:${ip}`, 5, 60 * 60_000)) {
     return NextResponse.json({ error: 'Too many submissions from this device. Please try again later.' }, { status: 429 });
   }
-  let body: { data?: unknown; files?: unknown; website?: string };
+  let body: { data?: unknown; files?: unknown; hp?: string; website?: string; elapsed?: number };
   try { body = await req.json(); } catch { return NextResponse.json({ error: 'Invalid submission' }, { status: 400 }); }
-  if (body.website) return NextResponse.json({ success: true, reference: 'RECEIVED', uploads: {} }); // honeypot
+  // Anti-spam: a hidden field that people never see, and a minimum time on the form. Autofill can
+  // fill hidden fields, so a hit only flags the application for the admin — a real candidate is never lost.
+  const spamHints = [
+    (body.hp || body.website) && 'hidden anti-spam field was filled',
+    typeof body.elapsed === 'number' && body.elapsed < 4000 && 'form completed in under 4 seconds',
+  ].filter(Boolean);
 
   const parsed = jobApplicationSchema.safeParse(body.data);
   if (!parsed.success) {
@@ -65,6 +70,7 @@ export async function POST(req: NextRequest) {
 
   const { data: row, error } = await db.from('job_applications').insert({
     ...d, ...paths, status: 'new', source_ip_hash: await hashIp(ip),
+    admin_notes: spamHints.length ? `Possible spam: ${spamHints.join('; ')}.` : null,
   }).select('id, reference').single();
   if (error || !row) { console.error('careers: insert failed', error?.message); return unavailable(); }
 

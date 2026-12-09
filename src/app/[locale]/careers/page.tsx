@@ -129,7 +129,7 @@ export default async function CareersPage({ params }: { params: Promise<{ locale
                 </li>
               ))}
             </ul>
-            <p className="mt-3 text-xs text-gray-500">{L('Accepted formats: PDF, JPG, PNG or WEBP, 10 MB maximum per file.', 'Formats acceptés : PDF, JPG, PNG ou WEBP, 10 Mo maximum par fichier.')}</p>
+            <p className="mt-3 text-xs text-gray-500">{L('Accepted formats: PDF, JPG, PNG or WEBP, 10 MB maximum per file. Large photos are reduced automatically.', 'Formats acceptés : PDF, JPG, PNG ou WEBP, 10 Mo maximum par fichier. Les photos volumineuses sont réduites automatiquement.')}</p>
           </div>
           <div>
             <h2 className="text-xl sm:text-2xl font-bold text-[#0A1628] font-heading">{L('How it works', 'Comment ça marche')}</h2>

@@ -12,7 +12,7 @@ interface AppRow { id: string; application_number: string; first_name: string; l
 interface MsgRow { id: string; name: string; subject: string | null; is_read: boolean; created_at: string }
 interface Data {
   apps: AppRow[]; byStatus: Record<string, number>; last7: number; unread: number; messages: MsgRow[];
-  programmes: number; missingFees: number; runningAds: number; social: number; posts: number; faculty: number; appsTable: boolean;
+  programmes: number; missingFees: number; runningAds: number; social: number; posts: number; faculty: number; newJobs: number; appsTable: boolean;
 }
 
 const STATUS = [
@@ -41,7 +41,7 @@ export default function AdminDashboard() {
       const now = new Date().toISOString();
       const weekAgo = new Date(Date.now() - 7 * 864e5).toISOString();
       const count = (r: { count: number | null }) => r.count ?? 0;
-      const [recent, statuses, week, unread, msgs, progs, missing, ads, social, posts, faculty] = await Promise.all([
+      const [recent, statuses, week, unread, msgs, progs, missing, ads, social, posts, faculty, jobs] = await Promise.all([
         db.from('applications').select('id, application_number, first_name, last_name, program_applied, status, created_at').order('created_at', { ascending: false }).limit(6),
         db.from('applications').select('status'),
         db.from('applications').select('id', { count: 'exact', head: true }).gte('created_at', weekAgo),
@@ -53,6 +53,7 @@ export default function AdminDashboard() {
         db.from('cms_social_links').select('id', { count: 'exact', head: true }).eq('is_active', true),
         db.from('cms_blog_posts').select('id', { count: 'exact', head: true }).eq('is_published', true),
         db.from('cms_faculty').select('id', { count: 'exact', head: true }).eq('is_active', true),
+        db.from('job_applications').select('id', { count: 'exact', head: true }).eq('status', 'new'),
       ]);
       const byStatus: Record<string, number> = {};
       ((statuses.data || []) as { status: string }[]).forEach(a => { byStatus[a.status] = (byStatus[a.status] || 0) + 1; });
@@ -60,7 +61,7 @@ export default function AdminDashboard() {
         .filter(a => (!a.starts_at || a.starts_at <= now) && (!a.ends_at || a.ends_at >= now)).length;
       setD({
         apps: (recent.data || []) as AppRow[], byStatus, last7: count(week), unread: count(unread), messages: (msgs.data || []) as MsgRow[],
-        programmes: count(progs), missingFees: count(missing), runningAds, social: count(social), posts: count(posts), faculty: count(faculty),
+        programmes: count(progs), missingFees: count(missing), runningAds, social: count(social), posts: count(posts), faculty: count(faculty), newJobs: count(jobs),
         appsTable: !recent.error,
       });
     })();
@@ -80,6 +81,7 @@ export default function AdminDashboard() {
     d.missingFees > 0 && { text: `${d.missingFees} programme(s) have no tuition fee yet.`, href: '/iuztf-management/academics', tone: 'amber' },
     d.unread > 0 && { text: `${d.unread} unread message(s) waiting for a reply.`, href: '/iuztf-management/contact', tone: 'amber' },
     (d.byStatus.pending || 0) > 0 && { text: `${d.byStatus.pending} new application(s) to review.`, href: '/iuztf-management/admissions', tone: 'amber' },
+    d.newJobs > 0 && { text: `${d.newJobs} new lecturer application(s) to review.`, href: '/iuztf-management/careers', tone: 'amber' },
     d.social === 0 && { text: 'No social media links are shown on the site.', href: '/iuztf-management/social', tone: 'amber' },
   ].filter(Boolean) as { text: string; href: string; tone: string }[];
 

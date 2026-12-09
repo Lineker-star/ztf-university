@@ -56,6 +56,7 @@ export default function CareersAdminPage() {
   const [selected, setSelected] = useState<JobApp | null>(null);
   const [checked, setChecked] = useState<Set<string>>(new Set());
   const [showSettings, setShowSettings] = useState(false);
+  const closeDetail = useCallback(() => setSelected(null), []);
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -205,7 +206,7 @@ export default function CareersAdminPage() {
                       <input type="checkbox" checked={checked.has(a.id)} aria-label={`Select ${a.full_name}`}
                         onChange={() => setChecked(s => { const n = new Set(s); if (n.has(a.id)) n.delete(a.id); else n.add(a.id); return n; })} />
                     </td>
-                    <td className="p-3"><span className="font-semibold text-gray-900 block">{a.full_name}</span><span className="text-xs text-gray-500">{a.reference} · {a.email}</span></td>
+                    <td className="p-3"><span className="font-semibold text-gray-900 block">{a.full_name}{isSpam(a) && <SpamTag />}</span><span className="text-xs text-gray-500">{a.reference} · {a.email}</span></td>
                     <td className="p-3 whitespace-nowrap">{a.position_type === 'full_time' ? 'Full-time' : 'Part-time'}</td>
                     <td className="p-3 max-w-[14rem] truncate" title={a.domain_of_expertise}>{a.domain_of_expertise}</td>
                     <td className="p-3">{a.highest_qualification}</td>
@@ -226,7 +227,7 @@ export default function CareersAdminPage() {
                 <button onClick={() => setSelected(a)} className="w-full text-left rounded-xl border border-gray-200 bg-white p-4 active:bg-gray-50">
                   <div className="flex items-start justify-between gap-2">
                     <span className="min-w-0">
-                      <span className="block font-semibold text-gray-900 truncate">{a.full_name}</span>
+                      <span className="block font-semibold text-gray-900 truncate">{a.full_name}{isSpam(a) && <SpamTag />}</span>
                       <span className="block text-xs text-gray-500">{a.reference} · {fmtDate(a.created_at)}</span>
                     </span>
                     <span className={`flex-shrink-0 rounded-full px-2 py-0.5 text-xs font-semibold ${STATUS[a.status]?.color}`}>{STATUS[a.status]?.en}</span>
@@ -240,10 +241,15 @@ export default function CareersAdminPage() {
         </>
       )}
 
-      {selected && <Detail app={selected} onClose={() => setSelected(null)} onSaved={async () => { await load(); }} />}
+      {selected && <Detail app={selected} onClose={closeDetail} onSaved={load} />}
       {showSettings && <SettingsDialog onClose={() => setShowSettings(false)} />}
     </div>
   );
+}
+
+const isSpam = (a: JobApp) => (a.admin_notes || '').startsWith('Possible spam');
+function SpamTag() {
+  return <span className="ml-1.5 align-middle rounded bg-gray-200 px-1.5 py-0.5 text-[10px] font-semibold uppercase text-gray-600" title="Flagged by the anti-spam check — open to review">possible spam</span>;
 }
 
 function DocBadge({ a }: { a: JobApp }) {
@@ -322,6 +328,9 @@ function Detail({ app, onClose, onSaved }: { app: JobApp; onClose: () => void; o
             <div className="mt-2 flex flex-wrap gap-2 text-xs">
               <a href={`mailto:${app.email}`} className="inline-flex items-center gap-1 rounded-full bg-gray-100 px-2.5 py-1 hover:bg-gray-200"><Mail className="w-3 h-3" />{app.email}</a>
               <a href={`tel:${app.phone}`} className="inline-flex items-center gap-1 rounded-full bg-gray-100 px-2.5 py-1 hover:bg-gray-200"><Phone className="w-3 h-3" />{app.phone}</a>
+              {(app.whatsapp || app.phone).replace(/\D/g, '').length >= 8 && (
+                <a href={`https://wa.me/${(app.whatsapp || app.phone).replace(/\D/g, '')}`} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 rounded-full bg-green-50 text-green-800 px-2.5 py-1 hover:bg-green-100">WhatsApp</a>
+              )}
             </div>
           </div>
           <button onClick={onClose} className="p-2 rounded-lg hover:bg-gray-100" aria-label="Close"><X className="w-5 h-5" /></button>

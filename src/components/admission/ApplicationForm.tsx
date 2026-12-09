@@ -9,6 +9,7 @@ import { useSearchParams } from 'next/navigation';
 import { applicationSchema, STEP_FIELDS, type ApplicationFormData } from '@/types/application';
 import { motion } from 'framer-motion';
 import { CheckCircle, Upload, Printer, Home, Search, AlertCircle, Loader2 } from 'lucide-react';
+import { fileType, prepareFile, uploadSigned } from '@/lib/upload';
 import Link from 'next/link';
 
 export interface CatalogProgram {
@@ -117,9 +118,14 @@ function ApplicationFormInner({ catalog, academicYear, admissionsOpen, contactPh
     setValue('program_id', p && /^[0-9a-f-]{36}$/i.test(p.id) ? p.id : '');
   };
 
-  const pickFile = (key: keyof typeof files, file: File | null) => {
+  const pickFile = async (key: keyof typeof files, picked: File | null) => {
     setFileError('');
-    if (file && file.size > MAX_FILE) { setFileError(f('Each file must be 5 MB or smaller.', 'Chaque fichier doit faire 5 Mo maximum.')); return; }
+    if (!picked) { setFiles(prev => ({ ...prev, [key]: null })); return; }
+    const type = fileType(picked);
+    if (type === 'heic') { setFileError(f('iPhone HEIC photos are not supported. Please choose a JPG or PDF.', 'Les photos HEIC d’iPhone ne sont pas acceptées. Choisissez un JPG ou un PDF.')); return; }
+    if (!type || (key === 'photo' && type === 'application/pdf')) { setFileError(f('Please choose a JPG, PNG, WEBP or PDF file.', 'Choisissez un fichier JPG, PNG, WEBP ou PDF.')); return; }
+    const file = await prepareFile(picked, type);
+    if (file.size > MAX_FILE) { setFileError(f('Each file must be 5 MB or smaller.', 'Chaque fichier doit faire 5 Mo maximum.')); return; }
     setFiles(prev => ({ ...prev, [key]: file }));
   };
 
@@ -132,14 +138,16 @@ function ApplicationFormInner({ catalog, academicYear, admissionsOpen, contactPh
     setIsSubmitting(true);
     setSubmitError('');
     try {
-      const body = new FormData();
-      body.set('data', JSON.stringify(data));
-      body.set('website', (document.getElementById(fid('website')) as HTMLInputElement | null)?.value || '');
-      (Object.keys(files) as (keyof typeof files)[]).forEach(k => { if (files[k]) body.set(k, files[k] as File); });
-
-      const res = await fetch('/api/applications', { method: 'POST', body });
+      const declared = Object.fromEntries((Object.keys(files) as (keyof typeof files)[])
+        .filter(k => files[k]).map(k => [k, { type: files[k]!.type, size: files[k]!.size }]));
+      const res = await fetch('/api/applications', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ data, files: declared, website: (document.getElementById(fid('website')) as HTMLInputElement | null)?.value || '' }),
+      });
       const json = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error(json.error || 'error');
+      // Documents go straight to private storage (no request-size limit).
+      if (Object.keys(declared).length) await uploadSigned('application-documents', json.uploads, files);
 
       setResult({
         number: json.application_number,
@@ -318,11 +326,11 @@ function ApplicationFormInner({ catalog, academicYear, admissionsOpen, contactPh
             </FormField>
             <div className="space-y-3 pt-2">
               <p className="text-sm font-bold text-gray-700">{f('Supporting Documents (recommended)', 'Pièces Justificatives (recommandées)')}</p>
-              <p className="text-xs text-gray-600">{f('JPG, PNG, WEBP or PDF — max 5 MB each. Documents are stored privately and only visible to the admissions office.', 'JPG, PNG, WEBP ou PDF — 5 Mo max. Les documents sont stockés de manière privée, visibles uniquement par le service des admissions.')}</p>
+              <p className="text-xs text-gray-600">{f('JPG, PNG, WEBP or PDF — max 5 MB each (large photos are reduced automatically). Documents are stored privately and only visible to the admissions office.', 'JPG, PNG, WEBP ou PDF — 5 Mo max (les photos volumineuses sont réduites automatiquement). Les documents sont stockés de manière privée, visibles uniquement par le service des admissions.')}</p>
               {([
-                ['photo', 'Passport Photo', "Photo d'identité", 'image/jpeg,image/png,image/webp'],
-                ['certificate', 'Academic Certificate / Transcript', 'Diplôme / Relevé de notes', 'application/pdf,image/jpeg,image/png,image/webp'],
-                ['id_document', 'National ID or Passport', 'CNI ou Passeport', 'application/pdf,image/jpeg,image/png,image/webp'],
+                ['photo', 'Passport Photo', "Photo d'identité", 'image/jpeg,image/png,image/webp,.jpg,.jpeg,.png,.webp'],
+                ['certificate', 'Academic Certificate / Transcript', 'Diplôme / Relevé de notes', 'application/pdf,.pdf,image/jpeg,image/png,image/webp,.jpg,.jpeg,.png,.webp'],
+                ['id_document', 'National ID or Passport', 'CNI ou Passeport', 'application/pdf,.pdf,image/jpeg,image/png,image/webp,.jpg,.jpeg,.png,.webp'],
               ] as const).map(([key, en, fr, accept]) => (
                 <div key={key} className="border-2 border-dashed border-gray-300 rounded-xl p-4 hover:border-[#C9A84C] focus-within:border-[#C9A84C] transition">
                   <label htmlFor={fid(`file-${key}`)} className="flex flex-col items-center gap-2 cursor-pointer text-center">
@@ -332,7 +340,7 @@ function ApplicationFormInner({ catalog, academicYear, admissionsOpen, contactPh
                       : <span className="text-xs text-gray-500">{f('Tap to choose a file', 'Touchez pour choisir un fichier')}</span>}
                   </label>
                   <input id={fid(`file-${key}`)} type="file" accept={accept} className="sr-only"
-                    onChange={e => pickFile(key, e.target.files?.[0] || null)} />
+                    onChange={e => { const file = e.target.files?.[0] || null; e.target.value = ''; void pickFile(key, file); }} />
                 </div>
               ))}
               {fileError && <p role="alert" className="text-red-600 text-xs">{fileError}</p>}
