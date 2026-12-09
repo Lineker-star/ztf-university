@@ -49,6 +49,9 @@ jobs:
       - name: Configure Bubblewrap
         run: |
           mkdir -p ~/.bubblewrap
+          # Bubblewrap still looks for the legacy "tools" folder.
+          [ -e "$ANDROID_HOME/tools" ] || sudo ln -s "$ANDROID_HOME/cmdline-tools/latest" "$ANDROID_HOME/tools"
+          ls "$ANDROID_HOME"
           echo "{\"jdkPath\":\"$JAVA_HOME\",\"androidSdkPath\":\"$ANDROID_HOME\"}" > ~/.bubblewrap/config.json
           yes | sdkmanager --licenses > /dev/null || true
           sdkmanager "build-tools;34.0.0" "platforms;android-34" > /dev/null
