@@ -144,6 +144,22 @@ async function writeCache(locale: MtLocale, rows: { source_hash: string; source:
 
 const inflight = new Map<string, Promise<void>>();
 
+let aiSetting: { at: number; on: boolean } | null = null;
+/**
+ * AI translation is opt-in (Admin → Site Text & Translations): bulk translation
+ * would otherwise spend the free daily allowance the chatbot relies on.
+ */
+export async function aiTranslationsEnabled(): Promise<boolean> {
+  if (aiSetting && Date.now() - aiSetting.at < 60_000) return aiSetting.on;
+  let on = false;
+  try {
+    const { data } = await (createPublicClient()?.from('cms_site_settings').select('value').eq('key', 'ai_translations').maybeSingle() ?? Promise.resolve({ data: null }));
+    on = (data as { value?: string } | null)?.value === 'true' && (await hasAnyProvider());
+  } catch { /* default off */ }
+  aiSetting = { at: Date.now(), on };
+  return on;
+}
+
 /** Translate and store the given English texts (already de-duplicated, cache misses). */
 async function fill(locale: MtLocale, texts: string[]): Promise<Map<string, string>> {
   const result = new Map<string, string>();
@@ -156,7 +172,7 @@ async function fill(locale: MtLocale, texts: string[]): Promise<Map<string, stri
     const ids = seg.textIdx.map(i => { units.push(seg.parts[i]); return units.length - 1; });
     return { kind: 'html' as const, seg, ids };
   });
-  const provider = (await hasAnyProvider()) ? 'ai' : 'google';
+  const provider = (await aiTranslationsEnabled()) ? 'ai' : 'google';
   const translated = provider === 'ai' ? await aiBatch(units, locale) : await googleBatch(units, locale);
   const rows: { source_hash: string; source: string; value: string }[] = [];
   texts.forEach((t, k) => {

@@ -2,7 +2,8 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Languages, Loader2, Search, Sparkles } from 'lucide-react';
 import { showToast } from '@/components/admin/Toast';
-import { Badge, Button, Card } from '@/components/admin/ui';
+import { Badge, Button, Card, Toggle } from '@/components/admin/ui';
+import { loadSettings, saveSettings } from '@/lib/admin/useTable';
 import { publishSite } from '@/lib/admin/publish';
 
 const MT = [
@@ -28,6 +29,17 @@ export default function ContentTranslations() {
   const [drafts, setDrafts] = useState<Record<string, string>>({});
   const [progress, setProgress] = useState<string>('');
   const [running, setRunning] = useState(false);
+  const [useAi, setUseAi] = useState(false);
+
+  useEffect(() => {
+    loadSettings(['ai_translations']).then(s => setUseAi(s.ai_translations === 'true')).catch(() => {});
+  }, []);
+
+  const toggleAi = async (v: boolean) => {
+    setUseAi(v);
+    try { await saveSettings({ ai_translations: String(v) }, 'general'); showToast('Saved.'); }
+    catch (e) { showToast(`Could not save: ${(e as Error).message}`, 'error'); }
+  };
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -99,9 +111,13 @@ export default function ContentTranslations() {
           <h2 className="font-semibold text-[#0A1628]">Content translations</h2>
           <p className="text-sm text-gray-600 mt-0.5">
             Programmes, pages, news, faculty bios and settings are written in English and French. For the other 8 languages they are
-            translated automatically (with your AI providers — Claude, Gemini, OpenAI… in failover order — when one has a key, otherwise Google Translate) and stored.
+            translated automatically (with Google Translate, or with your AI providers if you switch that on below) and stored.
             New or edited content is translated the first time someone visits in that language. Correct any text below — corrections are never overwritten.
           </p>
+          <div className="mt-3">
+            <Toggle label="Use my AI providers for translations (better quality)" checked={useAi} onChange={toggleAi}
+              hint="Off = Google Translate (free, unlimited). On = Claude/Gemini/… from the AI providers tab — better wording, but translating the whole site uses many requests and can use up free daily allowances the chatbot needs. Turn on when you have a paid key." />
+          </div>
           <div className="flex flex-wrap items-center gap-2 mt-3">
             <Button onClick={() => run(false)} loading={running} disabled={missing}><Sparkles className="w-4 h-4" aria-hidden="true" /> Translate all content now</Button>
             <Button variant="secondary" onClick={() => run(true)} disabled={running || missing}>Re-translate everything</Button>

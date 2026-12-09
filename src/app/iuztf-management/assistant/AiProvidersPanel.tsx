@@ -72,6 +72,7 @@ export default function AiProvidersPanel() {
   const [saving, setSaving] = useState(false);
   const [busy, setBusy] = useState<string | null>(null);
   const [tests, setTests] = useState<Record<string, string>>({});
+  const [live, setLive] = useState<Record<string, string[]>>({});
 
   const apply = (j: { installed: boolean; providers: Provider[] }) => {
     setInstalled(j.installed);
@@ -127,15 +128,26 @@ export default function AiProvidersPanel() {
     } finally { setSaving(false); }
   };
 
-  const act = async (id: string, action: 'test' | 'reset' | 'delete') => {
+  const act = async (id: string, action: 'test' | 'reset' | 'delete' | 'models') => {
     if (action === 'delete' && !confirm('Remove this provider?')) return;
     setBusy(`${action}:${id}`);
     try {
       const res = await fetch('/api/admin/ai-providers', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action, id }) });
       const j = await res.json();
       if (!res.ok) throw new Error(j.error || `HTTP ${res.status}`);
+      if (action === 'models') {
+        setLive(l => ({ ...l, [id]: j.models }));
+        showToast(j.models.length ? `${j.models.length} models available — pick one in the Model field.` : 'The provider returned no models for this key.', j.models.length ? 'success' : 'error');
+        return;
+      }
+      if (action === 'test') {
+        const r = j.result;
+        setTests(t => ({ ...t, [id]: r.ok
+          ? `✓ Works with ${r.model} — answered in ${(r.ms / 1000).toFixed(1)} s${r.switchedFrom ? ` (“${r.switchedFrom}” was unavailable, so it switched and saved this model)` : ''}`
+          : `✗ ${r.error}${r.tried?.length > 1 ? ` — tried: ${r.tried.join(', ')}` : ''}` }));
+      }
       apply(j);
-      if (action === 'test') setTests(t => ({ ...t, [id]: j.result.ok ? `✓ Works — answered in ${(j.result.ms / 1000).toFixed(1)} s` : `✗ ${j.result.error}` }));
+      return;
     } catch (e) {
       showToast((e as Error).message, 'error');
     } finally { setBusy(null); }
@@ -201,7 +213,13 @@ export default function AiProvidersPanel() {
               <label className="text-xs font-semibold text-gray-600">Model
                 <input list={`models-${p.id}`} value={p.model} onChange={e => edit(p.id, { model: e.target.value })}
                   className="mt-1 w-full px-3 py-2 border border-gray-200 rounded-lg text-sm font-normal" />
-                <datalist id={`models-${p.id}`}>{MODELS[p.kind].map(m => <option key={m} value={m} />)}</datalist>
+                <datalist id={`models-${p.id}`}>{(live[p.id]?.length ? live[p.id] : MODELS[p.kind]).map(m => <option key={m} value={m} />)}</datalist>
+                {p0.key_source !== 'none' && (
+                  <button type="button" onClick={() => act(p.id, 'models')} disabled={busy === `models:${p.id}`}
+                    className="block text-[11px] text-[#8a6d27] hover:underline mt-1 font-normal disabled:opacity-50">
+                    {busy === `models:${p.id}` ? 'Loading…' : live[p.id] ? `${live[p.id].length} live models loaded` : 'Load available models'}
+                  </button>
+                )}
               </label>
               <label className="text-xs font-semibold text-gray-600">Daily request limit
                 <input type="number" min={1} value={p.daily_limit ?? ''} placeholder="No limit"
@@ -234,7 +252,7 @@ export default function AiProvidersPanel() {
             <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-gray-500">
               <span>Answers: <strong className="text-gray-700">{p0.success_count}</strong> · failures: <strong className="text-gray-700">{p0.failure_count}</strong> · today: {p0.day === new Date().toISOString().slice(0, 10) ? p0.day_count : 0}{p0.daily_limit ? ` / ${p0.daily_limit}` : ''}</span>
               <span>Last success: {ago(p0.last_success_at)}</span>
-              {p0.last_error && <span className="text-red-600 break-all">Last error ({ago(p0.last_error_at)}): {p0.last_error}</span>}
+              {p0.last_error && <span className={`${p0.last_error.startsWith('model:') ? 'text-amber-700' : 'text-red-600'} break-words line-clamp-2`} title={p0.last_error}>{p0.last_error.startsWith('model:') ? 'Note' : 'Last error'} ({ago(p0.last_error_at)}): {p0.last_error.replace(/^model: /, '')}</span>}
             </div>
 
             <div className="flex flex-wrap items-center gap-2">
@@ -248,7 +266,7 @@ export default function AiProvidersPanel() {
                 <Button variant="secondary" onClick={() => act(p.id, 'delete')}><Trash2 className="w-4 h-4" aria-hidden="true" /> Remove</Button>
               )}
               {drafts[p.id] && <span className="text-xs text-amber-700">Save to test the new settings.</span>}
-              {test && <span className={`text-sm ${test.startsWith('✓') ? 'text-green-700' : 'text-red-600'} break-all`} role="status">{test}</span>}
+              {test && <span className={`text-sm ${test.startsWith('✓') ? 'text-green-700' : 'text-red-600'} break-words line-clamp-3 min-w-0 flex-1`} title={test} role="status">{test}</span>}
             </div>
           </Card>
         );

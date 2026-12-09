@@ -4,8 +4,11 @@ import { requireAdmin } from '@/lib/auth/admin';
 import { isSameOrigin } from '@/lib/security';
 import { createAdminClient } from '@/lib/supabase/admin';
 import { encryptKey, invalidateProviders, keyFor, loadProviders, maskKey, testProvider } from '@/lib/ai/router';
+import { listModels } from '@/lib/ai/providers';
 
 export const maxDuration = 60;
+
+const BUILT_IN = new Set(['anthropic', 'gemini', 'openai', 'backup', 'coarena', 'openrouter']);
 
 /** Provider list for the admin — keys are never sent back, only a masked hint. */
 async function list() {
@@ -53,19 +56,22 @@ export async function PUT(req: NextRequest) {
   const parsed = z.object({ providers: z.array(update).max(10) }).safeParse(await req.json().catch(() => null));
   if (!parsed.success) return NextResponse.json({ error: parsed.error.issues[0]?.message || 'Invalid data' }, { status: 400 });
   const db = createAdminClient();
+  const { data: existing } = await db.from('ai_providers').select('id, kind');
+  const kinds = new Map((existing || []).map(r => [r.id as string, r.kind as string]));
   for (const p of parsed.data.providers) {
     const { api_key, ...fields } = p;
     const row: Record<string, unknown> = { ...fields, updated_at: new Date().toISOString() };
+    // Built-in providers keep their API type; only extra providers may change it.
+    if (BUILT_IN.has(p.id)) delete row.kind;
     if (api_key !== undefined) {
       row.api_key_enc = api_key ? encryptKey(api_key) : null;
-      // A new key deserves a fresh chance.
-      row.cooldown_until = null;
+      row.cooldown_until = null; // a new key deserves a fresh chance
       row.last_error = null;
     }
-    const { error } = await db.from('ai_providers').upsert(
-      { kind: 'openai', label: p.id, ...row },
-      { onConflict: 'id' },
-    );
+    if (fields.model !== undefined || fields.base_url !== undefined) { row.cooldown_until = null; row.last_error = null; }
+    const { error } = kinds.has(p.id)
+      ? await db.from('ai_providers').update(row).eq('id', p.id)
+      : await db.from('ai_providers').insert({ kind: 'openai', label: p.label || 'Extra provider', ...row, id: p.id });
     if (error) return NextResponse.json({ error: error.message }, { status: 500 });
   }
   return NextResponse.json(await list());
@@ -76,7 +82,7 @@ export async function POST(req: NextRequest) {
   if (!isSameOrigin(req)) return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
   const session = await requireAdmin();
   if (session instanceof Response) return session;
-  const body = z.object({ action: z.enum(['test', 'reset', 'delete']), id: z.string().max(30) }).safeParse(await req.json().catch(() => null));
+  const body = z.object({ action: z.enum(['test', 'reset', 'delete', 'models']), id: z.string().max(30) }).safeParse(await req.json().catch(() => null));
   if (!body.success) return NextResponse.json({ error: 'Invalid request' }, { status: 400 });
   invalidateProviders();
   const { rows } = await loadProviders();
@@ -88,9 +94,15 @@ export async function POST(req: NextRequest) {
     return NextResponse.json(await list());
   }
   if (body.data.action === 'delete') {
-    if (['anthropic', 'gemini', 'openai', 'backup', 'coarena', 'openrouter'].includes(row.id)) return NextResponse.json({ error: 'Built-in providers can be disabled, not deleted' }, { status: 400 });
+    if (BUILT_IN.has(row.id)) return NextResponse.json({ error: 'Built-in providers can be disabled, not deleted' }, { status: 400 });
     await db.from('ai_providers').delete().eq('id', row.id);
     return NextResponse.json(await list());
+  }
+  if (body.data.action === 'models') {
+    const { key } = keyFor(row);
+    if (!key) return NextResponse.json({ error: 'Save an API key first' }, { status: 400 });
+    const models = await listModels({ id: row.id, kind: row.kind, label: row.label, model: row.model, baseUrl: row.base_url, apiKey: key, maxTokens: 100 });
+    return NextResponse.json({ models: models.slice(0, 150) });
   }
   const result = await testProvider(row);
   return NextResponse.json({ result, ...(await list()) });

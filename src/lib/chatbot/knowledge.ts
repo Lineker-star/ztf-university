@@ -70,7 +70,7 @@ async function loadExtra(): Promise<{ qa: { q: string; a: string; c: string }[];
   };
 }
 
-async function build(): Promise<{ text: string; config: ChatbotConfig }> {
+async function build(): Promise<{ text: string; compact: string; config: ChatbotConfig }> {
   const [settings, academic, extra, posts, faculty, research, about] = await Promise.all([
     getSettings(), getAcademicStructure(), loadExtra(), getBlogPosts(), getFaculty(), getResearch(), getPageData('about'),
   ]);
@@ -148,7 +148,7 @@ async function build(): Promise<{ text: string; config: ChatbotConfig }> {
   if (aboutText.length) { L.push('## About page content'); L.push(...aboutText); L.push(''); }
 
   L.push('## Website text (English)');
-  L.push(...flattenMessages(en).filter(l => !/^(errors|toast|common)\./.test(l)));
+  L.push(...flattenMessages(en).filter(l => !/^(errors|toast|common|phrases)\./.test(l)));
   if (extra.translations.length) L.push(...extra.translations);
   L.push('');
 
@@ -179,8 +179,33 @@ async function build(): Promise<{ text: string; config: ChatbotConfig }> {
     welcome_fr: s('chatbot_welcome_fr') || 'Bonjour ! Posez-moi vos questions sur les filières, les frais, l’admission, les carrières ou le site.',
     model: s('chatbot_model') || 'claude-opus-5-5',
   };
-  return { text: L.join('\n'), config };
+  const text = L.join('\n');
+  return { text, compact: compactKnowledge(text), config };
+}
+
+/**
+ * Short version (about a quarter of the size) for providers with small limits
+ * (free tiers, small models): keeps levels, every specialty with its level and
+ * fee, contacts, admissions, the official Q&A and the site map; drops long
+ * descriptions, page text, faculty, research and news.
+ */
+export function compactKnowledge(text: string): string {
+  const DROP = /^## (About page content|Website text|Faculty & staff|Research publications|Latest news)/;
+  return text
+    .split(/\n(?=## )/)
+    .filter(section => !DROP.test(section))
+    .map(section => section.split('\n').map(line => {
+      if (line.startsWith('- ')) {
+        // "- name — level: fee (duration) [...] {entry} — description" → drop the description, shorten the entry text
+        const parts = line.split(' — ');
+        const kept = parts.length > 2 ? parts.slice(0, 2).join(' — ') : line;
+        return kept.replace(/\{([^}]{0,120})[^}]*\}/, '{$1}');
+      }
+      if (line.startsWith('Q: ') || line.startsWith('A: ') || line.startsWith('#')) return line;
+      return line.length > 300 ? `${line.slice(0, 300)}…` : line;
+    }).join('\n'))
+    .join('\n');
 }
 
 /** Cached for 5 minutes and invalidated by the admin "Publish" (tag "cms"). */
-export const getChatKnowledge = unstable_cache(build, ['chatbot-knowledge-v1'], { revalidate: 300, tags: ['cms', 'chatbot'] });
+export const getChatKnowledge = unstable_cache(build, ['chatbot-knowledge-v2'], { revalidate: 300, tags: ['cms', 'chatbot'] });

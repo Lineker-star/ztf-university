@@ -26,7 +26,10 @@ export interface GenerateArgs {
   signal?: AbortSignal;
 }
 
-export type FailureReason = 'rate_limit' | 'quota' | 'auth' | 'overloaded' | 'server' | 'timeout' | 'network' | 'bad_request' | 'refusal' | 'empty';
+export type FailureReason = 'rate_limit' | 'quota' | 'auth' | 'overloaded' | 'server' | 'timeout' | 'network' | 'bad_request' | 'too_large' | 'refusal' | 'empty';
+
+/** "Your prompt is too big for this model / plan" (context window or tokens-per-minute). */
+const TOO_LARGE_RE = /too large|too long|context.?length|context window|maximum context|max(imum)? (input )?tokens|tokens per minute|\bTPM\b|prompt is too long|reduce the length|input.*exceeds/i;
 
 export class ProviderError extends Error {
   constructor(public reason: FailureReason, message: string, public status?: number, public retryAfterSec?: number) {
@@ -41,10 +44,30 @@ const DAILY_RE = /resets? at 00:00 UTC|per ?day|PerDay|daily (limit|quota)|today
 const secondsToUtcMidnight = () => { const d = new Date(); d.setUTCHours(24, 0, 30, 0); return Math.ceil((d.getTime() - Date.now()) / 1000); };
 
 /** Map an HTTP status + body to a failure reason. */
+/** Pull the human message out of a JSON error body ({"error":{"message":…}} and similar). */
+export function readableError(body: string): string {
+  let text = body;
+  try {
+    const j = JSON.parse(body) as { error?: unknown; message?: unknown; detail?: unknown };
+    const e = j.error as { message?: unknown } | string | undefined;
+    const m = typeof e === 'string' ? e : typeof e?.message === 'string' ? e.message : typeof j.message === 'string' ? j.message : typeof j.detail === 'string' ? j.detail : '';
+    if (m) text = m;
+  } catch { /* not JSON */ }
+  return text.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 220);
+}
+
+/** Does this error mean "this model cannot be used" (off, retired, not free, unknown)? */
+export function isModelProblem(err: ProviderError): boolean {
+  return err.reason === 'bad_request' && !TOO_LARGE_RE.test(err.message) && /model|not found|unavailable|does not exist|no endpoints|decommission|deprecat|retired|turned off|not supported|slug/i.test(err.message);
+}
+
 export function classify(status: number | undefined, body: string, retryAfter?: string | null): ProviderError {
-  const msg = body.replace(/\s+/g, ' ').slice(0, 300);
+  const msg = readableError(body);
   const ra = retryAfter ? Number(retryAfter) : undefined;
   if (status === 401 || status === 403) return new ProviderError('auth', `Invalid or unauthorised API key (${status})`, status);
+  if (status === 413 || ((status === 400 || status === 429 || status === 422) && TOO_LARGE_RE.test(body) && !/per ?day|daily/i.test(body))) {
+    return new ProviderError('too_large', `Request too large for this model/plan (${status}): ${msg}`, status);
+  }
   if (status === 402) return new ProviderError('quota', `Out of credit (${status}): ${msg}`, status);
   if (status === 429) {
     // Gemini: "Quota exceeded for metric … PerMinute" + retryDelay "37s" is a short rate limit, not exhausted credit.
@@ -56,7 +79,7 @@ export function classify(status: number | undefined, body: string, retryAfter?: 
     return new ProviderError(exhausted ? 'quota' : 'rate_limit', `Rate/usage limit (${status}): ${msg}`, status, wait);
   }
   if (status === 400 && QUOTA_RE.test(body)) return new ProviderError('quota', `Out of credit: ${msg}`, status);
-  if (status === 404 || status === 400 || status === 422) return new ProviderError('bad_request', `Request rejected (${status}) — check the model name: ${msg}`, status);
+  if (status === 404 || status === 400 || status === 422) return new ProviderError('bad_request', `Rejected (${status}): ${msg}`, status);
   if (status === 529 || status === 503) return new ProviderError('overloaded', `Overloaded (${status})`, status, Number.isFinite(ra) ? ra : undefined);
   if (status && status >= 500) return new ProviderError('server', `Server error (${status}): ${msg}`, status);
   return new ProviderError('network', msg || 'Network error', status);
@@ -136,23 +159,26 @@ async function* gemini(cfg: ProviderConfig, a: GenerateArgs): AsyncGenerator<str
       body: JSON.stringify({
         systemInstruction: { parts: [{ text: a.context ? `${a.system}\n\n${a.context}` : a.system }] },
         contents: a.messages.map(m => ({ role: m.role === 'assistant' ? 'model' : 'user', parts: [{ text: m.content }] })),
-        generationConfig: { maxOutputTokens: a.maxTokens ?? cfg.maxTokens, temperature: 0.4 },
+        // Gemini 2.5+ models "think" first and those tokens count toward the limit: leave room for the reply.
+        generationConfig: { maxOutputTokens: Math.max(4096, (a.maxTokens ?? cfg.maxTokens) * 3), temperature: 0.4 },
       }),
       signal: a.signal,
     });
   } catch (err) { throw wrapFetchError(err); }
   if (!res.ok) throw classify(res.status, await res.text().catch(() => ''), res.headers.get('retry-after'));
   let any = false;
+  let finish = '';
   try {
     for await (const data of sse(res)) {
       let j: { candidates?: { content?: { parts?: { text?: string; thought?: boolean }[] }; finishReason?: string }[]; error?: { code?: number; message?: string }; promptFeedback?: { blockReason?: string } };
       try { j = JSON.parse(data); } catch { continue; }
       if (j.error) throw classify(j.error.code, j.error.message || '');
       if (j.promptFeedback?.blockReason && !any) throw new ProviderError('refusal', `Blocked: ${j.promptFeedback.blockReason}`);
+      finish = j.candidates?.[0]?.finishReason || finish;
       for (const p of j.candidates?.[0]?.content?.parts || []) if (p.text && !p.thought) { any = true; yield p.text; }
     }
   } catch (err) { throw wrapFetchError(err); }
-  if (!any) throw new ProviderError('empty', 'Empty answer');
+  if (!any) throw new ProviderError(finish === 'SAFETY' ? 'refusal' : 'empty', finish ? `No text returned (finish reason: ${finish})` : 'Empty answer');
 }
 
 // ─── OpenAI-compatible ──────────────────────────────────────────────────────
@@ -194,6 +220,55 @@ async function* openai(cfg: ProviderConfig, a: GenerateArgs): AsyncGenerator<str
     }
   } catch (err) { throw wrapFetchError(err); }
   if (!any) throw new ProviderError('empty', 'Empty answer');
+}
+
+// ─── Model discovery ────────────────────────────────────────────────────────
+
+/** Preferred chat models, best first; anything else is ranked by price (cheapest first). */
+const PREFER = [
+  /claude-(sonnet|haiku)-5/, /gemini-[\d.-]+-flash(?!-lite)/, /gemini-[\d.-]+-flash-lite/, /gpt-[\d.-]+-?(mini|luna)/,
+  /deepseek/, /gemma-4-31b/, /nemotron-3\.5-super/, /llama-3\.3-70b/, /qwen/, /mistral-(large|small|medium)/, /kimi/, /gemma/, /nemotron/,
+];
+const NOT_CHAT = /embed|whisper|tts|audio|image|dall-e|moderation|rerank|transcri|realtime|search|computer|toolcall|ocr|guard/i;
+
+function rank(ids: string[], price: Record<string, number>): string[] {
+  const score = (id: string) => { const i = PREFER.findIndex(re => re.test(id)); return i < 0 ? PREFER.length : i; };
+  return [...new Set(ids)].sort((a, b) => score(a) - score(b) || (price[a] ?? 1) - (price[b] ?? 1) || a.localeCompare(b));
+}
+
+/**
+ * Chat models the provider offers right now, best candidates first. For
+ * OpenRouter with a free model configured, only free (":free") models.
+ */
+export async function listModels(cfg: ProviderConfig): Promise<string[]> {
+  try {
+    if (cfg.kind === 'gemini') {
+      const base = (cfg.baseUrl || 'https://generativelanguage.googleapis.com/v1beta').replace(/\/$/, '');
+      const res = await fetch(`${base}/models?pageSize=200`, { headers: { 'x-goog-api-key': cfg.apiKey }, signal: AbortSignal.timeout(10_000) });
+      if (!res.ok) return [];
+      const j = await res.json() as { models?: { name: string; supportedGenerationMethods?: string[] }[] };
+      const ids = (j.models || [])
+        .filter(m => m.supportedGenerationMethods?.includes('generateContent'))
+        .map(m => m.name.replace(/^models\//, ''))
+        .filter(id => /^gemini/.test(id) && !/exp|preview|tts|image|embedding|live|thinking/i.test(id));
+      return rank(ids, {});
+    }
+    if (cfg.kind === 'anthropic') {
+      const res = await fetch('https://api.anthropic.com/v1/models?limit=100', { headers: { 'x-api-key': cfg.apiKey, 'anthropic-version': '2023-06-01' }, signal: AbortSignal.timeout(10_000) });
+      if (!res.ok) return [];
+      const j = await res.json() as { data?: { id: string }[] };
+      return rank((j.data || []).map(m => m.id), {});
+    }
+    const base = (cfg.baseUrl || 'https://api.openai.com/v1').replace(/\/$/, '');
+    const res = await fetch(`${base}/models`, { headers: { Authorization: `Bearer ${cfg.apiKey}` }, signal: AbortSignal.timeout(10_000) });
+    if (!res.ok) return [];
+    const j = await res.json() as { data?: { id: string; lifecycle?: string; pricing?: { prompt?: string | number } }[] };
+    let models = (j.data || []).filter(m => m.id && (!m.lifecycle || m.lifecycle === 'active') && !NOT_CHAT.test(m.id));
+    if (/openrouter\.ai/.test(base) && (!cfg.model || cfg.model.endsWith(':free'))) models = models.filter(m => m.id.endsWith(':free') && !m.id.startsWith('~'));
+    const price: Record<string, number> = {};
+    for (const m of models) { const p = Number(m.pricing?.prompt); if (Number.isFinite(p)) price[m.id] = p; }
+    return rank(models.map(m => m.id), price);
+  } catch { return []; }
 }
 
 export function generate(cfg: ProviderConfig, args: GenerateArgs): AsyncGenerator<string> {

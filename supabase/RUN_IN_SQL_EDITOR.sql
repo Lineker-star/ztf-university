@@ -1460,8 +1460,8 @@ commit;
 begin;
 
 insert into public.ai_providers (id, kind, label, enabled, priority, model, base_url) values
-  ('coarena', 'openai', 'Coarena (free)', true, 5, 'glm-5-3-flash', 'https://coarena.ai/api/v1'),
-  ('openrouter', 'openai', 'OpenRouter (free models)', true, 6, 'meta-llama/llama-3.3-70b-instruct:free', 'https://openrouter.ai/api/v1')
+  ('coarena', 'openai', 'Coarena (free)', true, 5, 'deepseek-v4-1-flash-1017', 'https://coarena.ai/api/v1'),
+  ('openrouter', 'openai', 'OpenRouter (free models)', true, 6, 'google/gemma-4-31b-it:free', 'https://openrouter.ai/api/v1')
 on conflict (id) do nothing;
 
 commit;

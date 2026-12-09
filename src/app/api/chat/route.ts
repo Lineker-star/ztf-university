@@ -102,7 +102,7 @@ export async function POST(req: NextRequest) {
   const locale = LANG[parsed.data.locale] ? parsed.data.locale : 'en';
   const question = messages[messages.length - 1].content;
 
-  const { text: knowledge, config } = await getChatKnowledge();
+  const { text: knowledge, compact, config } = await getChatKnowledge();
   if (!config.enabled) return textResponse('The assistant is currently unavailable.', 503);
 
   if (!(await hasAnyProvider())) {
@@ -124,11 +124,8 @@ export async function POST(req: NextRequest) {
         // Providers are tried in the admin's priority order; on failure the next
         // one takes over (RESTART tells the widget to discard a partial answer).
         for await (const chunk of streamAnswer({
-          system: `${INSTRUCTIONS}
-
-<knowledge_base>
-${knowledge}
-</knowledge_base>`,
+          system: `${INSTRUCTIONS}\n\n<knowledge_base>\n${knowledge}\n</knowledge_base>`,
+          compactSystem: `${INSTRUCTIONS}\n\n<knowledge_base>\n${compact}\n</knowledge_base>`,
           context: `Site language: ${LANG[locale]} (code "${locale}"). The visitor is on page ${page}.`,
           messages: history,
           maxTokens: 1500,

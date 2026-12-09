@@ -6,8 +6,7 @@ import { createPublicClient } from '@/lib/supabase/public';
 import {
   getAcademicStructureRaw, getAdsRaw, getAnnouncementsRaw, getBlogPostsRaw, getFacultyRaw, getGalleryRaw, getResearchRaw, getSettingsRaw,
 } from '@/lib/cms';
-import { hasAnyProvider } from '@/lib/ai/router';
-import { collectTexts, isMtLocale, MT_LOCALES, translateAll } from '@/lib/i18n/translate';
+import { collectTexts, isMtLocale, MT_LOCALES, translateAll, aiTranslationsEnabled } from '@/lib/i18n/translate';
 
 export const maxDuration = 60;
 
@@ -47,5 +46,5 @@ export async function POST(req: NextRequest) {
   const texts = await allContent();
   const result = await translateAll(texts, locale, 48_000, Boolean(body.redo));
   if (result.done >= result.total) revalidatePath(`/${locale}`, 'layout');
-  return NextResponse.json({ ...result, provider: (await hasAnyProvider()) ? 'ai' : 'google' });
+  return NextResponse.json({ ...result, provider: (await aiTranslationsEnabled()) ? 'ai' : 'google' });
 }
