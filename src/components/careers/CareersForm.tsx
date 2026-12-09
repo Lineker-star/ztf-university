@@ -123,7 +123,7 @@ export default function CareersForm({ institutes, externalUrl, externalLabel }: 
       setPreparing(key);
       file = await prepareFile(picked, type);
       setPreparing(null);
-      if (file.size > JOB_MAX_FILE) { err = L('The file is larger than 10 MB. Please scan it at a lower resolution.', 'Le fichier dépasse 10 Mo. Numérisez-le avec une résolution plus faible.'); file = null; }
+      if (file.size > JOB_MAX_FILE) { err = L('The file is larger than 20 MB. Please scan it at a lower resolution.', 'Le fichier dépasse 20 Mo. Numérisez-le avec une résolution plus faible.'); file = null; }
     }
     setErrors(v => (err ? { ...v, [key]: err } : omit(v, key)));
     if (file) setFiles(f => ({ ...f, [key]: file }));
@@ -229,7 +229,7 @@ export default function CareersForm({ institutes, externalUrl, externalLabel }: 
   return (
     <Ctx.Provider value={{ uid, errors }}>
     <form onSubmit={submit} noValidate className="mt-6 space-y-5 sm:space-y-6">
-      <div aria-hidden="true" style={{ position: 'absolute', left: '-10000px', width: 1, height: 1, overflow: 'hidden' }}>
+      <div aria-hidden="true" className="hp-field">
         <input ref={honeypot} type="text" name="ztf_hp_note" tabIndex={-1} autoComplete="off" defaultValue="" />
       </div>
 
@@ -473,7 +473,7 @@ function FilePick({ id, label, hint, required, file, accept, onPick, onClear, er
       ) : (
         <label className="flex flex-col sm:flex-row sm:items-center gap-2 sm:gap-3 rounded-xl border-2 border-dashed border-gray-300 p-4 cursor-pointer hover:border-[#C9A84C] hover:bg-[#FAF6EA] transition">
           <span className="inline-flex items-center gap-2 text-sm font-semibold text-[#0A1628]">{busy ? <Loader2 className="w-4 h-4 text-[#C9A84C] animate-spin" aria-hidden="true" /> : <Upload className="w-4 h-4 text-[#C9A84C]" aria-hidden="true" />}{chooseLabel}</span>
-          <span className="text-xs text-gray-500">{hint} · 10 MB max</span>
+          <span className="text-xs text-gray-500">{hint} · 20 MB max</span>
           <input type="file" accept={accept} onChange={onPick} disabled={busy} className="sr-only" />
         </label>
       )}

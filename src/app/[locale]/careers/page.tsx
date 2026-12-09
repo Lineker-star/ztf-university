@@ -2,6 +2,7 @@ import { getL } from '@/lib/i18n/getL';
 import type { Metadata } from 'next';
 import CmsHero from '@/components/shared/CmsHero';
 import CareersForm from '@/components/careers/CareersForm';
+import JobStatusCheck from '@/components/careers/JobStatusCheck';
 import { getSettings, getAcademicStructure } from '@/lib/cms';
 import {
   Briefcase, Clock, ExternalLink, FileCheck2, IdCard, FileText, GraduationCap, Mail, Search, Users, CheckCircle2, PenLine,
@@ -129,7 +130,7 @@ export default async function CareersPage({ params }: { params: Promise<{ locale
                 </li>
               ))}
             </ul>
-            <p className="mt-3 text-xs text-gray-500">{L('Accepted formats: PDF, JPG, PNG or WEBP, 10 MB maximum per file. Large photos are reduced automatically.', 'Formats acceptés : PDF, JPG, PNG ou WEBP, 10 Mo maximum par fichier. Les photos volumineuses sont réduites automatiquement.')}</p>
+            <p className="mt-3 text-xs text-gray-500">{L('Accepted formats: PDF, JPG, PNG or WEBP, 20 MB maximum per file. Large photos are reduced automatically.', 'Formats acceptés : PDF, JPG, PNG ou WEBP, 20 Mo maximum par fichier. Les photos volumineuses sont réduites automatiquement.')}</p>
           </div>
           <div>
             <h2 className="text-xl sm:text-2xl font-bold text-[#0A1628] font-heading">{L('How it works', 'Comment ça marche')}</h2>
@@ -160,6 +161,7 @@ export default async function CareersPage({ params }: { params: Promise<{ locale
               <p className="mt-2">{L('Online applications are currently closed. Please check back later or contact the university.', "Les candidatures en ligne sont actuellement fermées. Revenez plus tard ou contactez l'université.")}</p>
             </div>
           )}
+          <div className="mt-10"><JobStatusCheck /></div>
         </div>
       </section>
     </>

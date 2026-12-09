@@ -78,6 +78,13 @@ html { scroll-padding-top: calc(5rem + var(--announce-h, 0px)); }
 }
 .skip-link:focus { top: 1rem; }
 
+/* Anti-spam fields: invisible and unreachable, without pushing content sideways (an
+   off-screen "left: -9999px" makes right-to-left pages like Arabic scroll horizontally). */
+.hp-field {
+  position: absolute; width: 1px; height: 1px; overflow: hidden;
+  clip-path: inset(50%); opacity: 0; pointer-events: none; white-space: nowrap;
+}
+
 :where(a, button, input, select, textarea, summary, [tabindex]):focus-visible {
   outline: 3px solid #C9A84C;
   outline-offset: 2px;

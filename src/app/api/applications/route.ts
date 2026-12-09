@@ -6,7 +6,7 @@ import { clientIp, escapeHtml, hashIp, isSameOrigin, rateLimit, singleLine } fro
 
 export const runtime = 'nodejs';
 
-const MAX_FILE = 5 * 1024 * 1024;
+const MAX_FILE = 10 * 1024 * 1024;
 const DOC_KEYS = ['photo', 'certificate', 'id_document'] as const;
 const ALLOWED = new Set(['image/jpeg', 'image/png', 'image/webp', 'application/pdf']);
 const EXT: Record<string, string> = { 'image/jpeg': 'jpg', 'image/png': 'png', 'image/webp': 'webp', 'application/pdf': 'pdf' };
@@ -55,13 +55,13 @@ export async function POST(req: NextRequest) {
       const meta = json.files?.[key];
       if (!meta) continue;
       if (!meta.type || !ALLOWED.has(meta.type)) return NextResponse.json({ error: `${key} must be a JPG, PNG, WEBP or PDF file.` }, { status: 400 });
-      if (!meta.size || meta.size > MAX_FILE) return NextResponse.json({ error: `${key} is larger than 5 MB.` }, { status: 400 });
+      if (!meta.size || meta.size > MAX_FILE) return NextResponse.json({ error: `${key} is larger than 10 MB.` }, { status: 400 });
       declared[key] = meta.type;
       continue;
     }
     const f = form?.get(key);
     if (f instanceof File && f.size > 0) {
-      if (f.size > MAX_FILE) return NextResponse.json({ error: `${key} is larger than 5 MB.` }, { status: 400 });
+      if (f.size > MAX_FILE) return NextResponse.json({ error: `${key} is larger than 10 MB.` }, { status: 400 });
       if (!ALLOWED.has(f.type)) return NextResponse.json({ error: `${key} must be a JPG, PNG, WEBP or PDF file.` }, { status: 400 });
       files[key] = f;
     }

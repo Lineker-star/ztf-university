@@ -2,7 +2,7 @@
 import { useL } from '@/lib/i18n/useL';
 import Link from 'next/link';
 import { useLocale } from 'next-intl';
-import { BookOpen, Wallet, GraduationCap, Bot, ClipboardList, Newspaper, Phone, School } from 'lucide-react';
+import { BookOpen, Wallet, GraduationCap, Bot, ClipboardList, Newspaper, Phone, School, Briefcase } from 'lucide-react';
 import { openChat } from '@/components/shared/ChatWidget';
 
 /** App-style launcher shown under the hero on phones and tablets. */
@@ -19,7 +19,7 @@ export default function AppQuickActions({ admissionsOpen }: { admissionsOpen: bo
       : { label: 'Admission', Icon: ClipboardList, href: `${base}/admission`, accent: true },
     { label: L('Ask AI', 'Assistant IA'), Icon: Bot, onClick: () => openChat() },
     { label: L('Institutes', 'Instituts'), Icon: School, href: `${base}/schools` },
-    { label: 'Admission', Icon: ClipboardList, href: `${base}/admission` },
+    { label: L('Jobs', 'Emplois'), Icon: Briefcase, href: `${base}/careers` },
     { label: L('News', 'Actualités'), Icon: Newspaper, href: `${base}/blog` },
     { label: 'Contact', Icon: Phone, href: `${base}/contact` },
   ];
@@ -35,7 +35,7 @@ export default function AppQuickActions({ admissionsOpen }: { admissionsOpen: bo
     <nav aria-label={L('Quick access', 'Accès rapide')} className="lg:hidden relative z-20 -mt-6 px-4">
       <ul className="max-w-2xl mx-auto grid grid-cols-4 gap-2.5 bg-gray-50/95 backdrop-blur rounded-3xl p-3 shadow-xl border border-gray-100">
         {items.map(it => (
-          <li key={it.label}>
+          <li key={it.href || it.label}>
             {it.href ? (
               <Link href={it.href} className={cls(it.accent)}>
                 {icon(it.Icon, it.accent)}

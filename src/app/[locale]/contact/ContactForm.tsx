@@ -54,7 +54,7 @@ export default function ContactForm({ locale = 'en' }: { locale?: string }) {
 
   return (
     <form onSubmit={handleSubmit} className="space-y-5" noValidate={false}>
-      <div aria-hidden="true" className="absolute -left-[9999px] w-px h-px overflow-hidden">
+      <div aria-hidden="true" className="hp-field">
         <label htmlFor="cf-website">Website</label>
         <input id="cf-website" tabIndex={-1} autoComplete="off" value={form.website} onChange={e => setForm(v => ({ ...v, website: e.target.value }))} />
       </div>

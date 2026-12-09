@@ -4,7 +4,7 @@ import Link from 'next/link';
 import Image from 'next/image';
 import { useTranslations, useLocale } from 'next-intl';
 import { motion, useReducedMotion } from 'framer-motion';
-import { GraduationCap, ArrowRight, BookOpen } from 'lucide-react';
+import { GraduationCap, ArrowRight, BookOpen, Briefcase } from 'lucide-react';
 import HeroSlideshow, { type Slide } from '@/components/home/HeroSlideshow';
 
 export interface HomeHeroProps {
@@ -65,6 +65,10 @@ export default function HeroSection({ title, subtitle, slides, overlay, interval
           <Link href={`/${locale}/schools`}
             className="inline-flex items-center justify-center gap-2 border-2 border-white/40 text-white font-bold px-4 sm:px-8 py-3.5 sm:py-4 rounded-xl hover:bg-white/10 transition text-sm sm:text-base md:text-lg">
             <BookOpen className="w-5 h-5" aria-hidden="true" /> {t('cta_explore')} <ArrowRight className="w-4 h-4" aria-hidden="true" />
+          </Link>
+          <Link href={`/${locale}/careers`}
+            className={`${admissionsOpen ? 'col-span-2 sm:col-span-1' : ''} inline-flex items-center justify-center gap-2 bg-white/10 backdrop-blur border-2 border-[#C9A84C]/60 text-white font-bold px-4 sm:px-8 py-3.5 sm:py-4 rounded-xl hover:bg-[#C9A84C]/20 transition text-sm sm:text-base md:text-lg`}>
+            <Briefcase className="w-5 h-5 text-[#C9A84C]" aria-hidden="true" /> {L('Job application', "Candidature d'emploi")}
           </Link>
         </motion.div>
       </div>

@@ -174,7 +174,7 @@ export default function ProgramsPageClient({
 
           <ul className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-5">
             {groups.map(({ key, first, offers }) => (
-              <li key={key} className="bg-white rounded-2xl p-4 sm:p-5 border border-gray-200 shadow-sm hover:shadow-lg transition-shadow flex flex-col">
+              <li key={key} className="min-w-0 bg-white rounded-2xl p-4 sm:p-5 border border-gray-200 shadow-sm hover:shadow-lg transition-shadow flex flex-col">
                 <div className="flex flex-wrap items-center gap-1.5 mb-2">
                   <span className="text-[11px] font-bold px-2 py-0.5 rounded-full bg-[#0A1628] text-white">{first.instituteCode}</span>
                   {first.online && <span className="text-[11px] bg-blue-50 text-blue-800 font-bold px-2 py-0.5 rounded-full">{L('Online', 'En ligne')}</span>}
@@ -190,7 +190,7 @@ export default function ProgramsPageClient({
                           {o.duration} {o.duration > 1 ? L('yrs', 'ans') : L('yr', 'an')}
                         </span>
                       ) : null}
-                      <span className={`ml-auto text-sm text-right whitespace-nowrap ${o.tuition !== null ? 'font-bold text-[#0A1628]' : 'text-xs italic text-gray-500'}`}>{fee(o)}</span>
+                      <span className={`ml-auto min-w-0 text-right ${o.tuition !== null ? 'text-sm whitespace-nowrap font-bold text-[#0A1628]' : 'text-xs leading-tight italic text-gray-500'}`}>{fee(o)}</span>
                       <Link href={`/${locale}/admission/apply?program=${encodeURIComponent(o.id)}#apply-form`}
                         className="flex-shrink-0 inline-flex items-center justify-center w-8 h-8 rounded-lg bg-[#0A1628] text-white hover:bg-[#C9A84C] hover:text-[#0A1628] transition"
                         aria-label={`${L('Apply', 'Postuler')}: ${fr ? o.name_fr : o.name_en} — ${o.level}`}>

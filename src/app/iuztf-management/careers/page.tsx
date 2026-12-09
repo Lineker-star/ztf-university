@@ -20,6 +20,7 @@ type JobApp = {
 };
 type Doc = { key: string; label: string; url: string; download: string; name: string; pdf: boolean };
 
+const NOTIFY_STATUSES = new Set(['reviewing', 'shortlisted', 'interview', 'hired', 'rejected']);
 const STATUS = Object.fromEntries(JOB_STATUSES.map(s => [s.key, s]));
 const SETTING_KEYS = ['jobs_open', 'jobs_external_url', 'jobs_external_label', 'jobs_notify_email', 'jobs_intro_en', 'jobs_intro_fr'];
 const fmtDate = (d?: string | null) => (d ? new Date(d).toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' }) : '');
@@ -277,6 +278,9 @@ function Detail({ app, onClose, onSaved }: { app: JobApp; onClose: () => void; o
   const [status, setStatus] = useState(app.status);
   const [notes, setNotes] = useState(app.admin_notes || '');
   const [saving, setSaving] = useState(false);
+  const [notify, setNotify] = useState(true);
+  const [notifyMsg, setNotifyMsg] = useState('');
+  const canNotify = status !== app.status && NOTIFY_STATUSES.has(status);
 
   useEffect(() => {
     let live = true;
@@ -293,7 +297,14 @@ function Detail({ app, onClose, onSaved }: { app: JobApp; onClose: () => void; o
       const { error } = await createClientClient().from('job_applications')
         .update({ status, admin_notes: notes, reviewed_at: new Date().toISOString() }).eq('id', app.id);
       if (error) showToast(`Could not save: ${error.message}`, 'error');
-      else { showToast('Application updated.'); await onSaved(); onClose(); }
+      else {
+        if (canNotify && notify) {
+          const r = await fetch(`/api/admin/careers/${app.id}/notify`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ status, message: notifyMsg }) });
+          const j = await r.json().catch(() => ({}));
+          showToast(r.ok ? 'Saved and the candidate was emailed.' : `Saved, but the email failed: ${j.error || 'unknown error'}`, r.ok ? 'success' : 'warning');
+        } else showToast('Application updated.');
+        await onSaved(); onClose();
+      }
     } finally { setSaving(false); }
   }
 
@@ -415,6 +426,19 @@ function Detail({ app, onClose, onSaved }: { app: JobApp; onClose: () => void; o
                   className={`rounded-full px-3 py-1.5 text-xs font-semibold border transition ${status === s.key ? `${s.color} border-transparent ring-2 ring-[#C9A84C]` : 'bg-white border-gray-300 text-gray-600'}`}>{s.en}</button>
               ))}
             </div>
+            {canNotify && (
+              <div className="rounded-lg border border-[#C9A84C]/40 bg-white p-3 space-y-2">
+                <label className="flex items-center gap-2 text-sm font-medium">
+                  <input type="checkbox" checked={notify} onChange={e => setNotify(e.target.checked)} className="w-4 h-4 accent-[#C9A84C]" />
+                  Email the candidate about this decision ({app.locale === 'fr' ? 'French first, then English' : 'English first, then French'})
+                </label>
+                {notify && (
+                  <textarea value={notifyMsg} onChange={e => setNotifyMsg(e.target.value)} rows={3}
+                    placeholder={status === 'interview' ? 'Interview date, time, place or video link…' : 'Optional personal message added to the email'}
+                    className="w-full rounded-lg border border-gray-300 p-2.5 text-sm focus:border-[#C9A84C] focus:outline-none" />
+                )}
+              </div>
+            )}
             <textarea value={notes} onChange={e => setNotes(e.target.value)} rows={3} placeholder="Internal notes (not shown to the candidate)"
               className="w-full rounded-lg border border-gray-300 p-3 text-sm focus:border-[#C9A84C] focus:outline-none" />
             <div className="flex flex-col-reverse sm:flex-row gap-2 sm:justify-between">

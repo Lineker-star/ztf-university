@@ -38,7 +38,7 @@ const STEPS = [
   { key: 'review', en: 'Review', fr: 'Révision' },
 ] as const;
 
-const MAX_FILE = 5 * 1024 * 1024;
+const MAX_FILE = 10 * 1024 * 1024;
 
 function FormField({ id, label, error, required, children }: {
   id: string; label: string; error?: string; required?: boolean; children: React.ReactNode;
@@ -125,7 +125,7 @@ function ApplicationFormInner({ catalog, academicYear, admissionsOpen, contactPh
     if (type === 'heic') { setFileError(f('iPhone HEIC photos are not supported. Please choose a JPG or PDF.', 'Les photos HEIC d’iPhone ne sont pas acceptées. Choisissez un JPG ou un PDF.')); return; }
     if (!type || (key === 'photo' && type === 'application/pdf')) { setFileError(f('Please choose a JPG, PNG, WEBP or PDF file.', 'Choisissez un fichier JPG, PNG, WEBP ou PDF.')); return; }
     const file = await prepareFile(picked, type);
-    if (file.size > MAX_FILE) { setFileError(f('Each file must be 5 MB or smaller.', 'Chaque fichier doit faire 5 Mo maximum.')); return; }
+    if (file.size > MAX_FILE) { setFileError(f('Each file must be 10 MB or smaller.', 'Chaque fichier doit faire 10 Mo maximum.')); return; }
     setFiles(prev => ({ ...prev, [key]: file }));
   };
 
@@ -244,7 +244,7 @@ function ApplicationFormInner({ catalog, academicYear, admissionsOpen, contactPh
 
       <form onSubmit={handleSubmit(onSubmit)} noValidate className="bg-white rounded-2xl shadow-lg border border-gray-100 p-5 sm:p-8">
         {/* Honeypot (hidden from people and screen readers) */}
-        <div className="absolute -left-[9999px]" aria-hidden="true">
+        <div className="hp-field" aria-hidden="true">
           <label htmlFor={fid('website')}>Website</label>
           <input id={fid('website')} name="website" tabIndex={-1} autoComplete="off" />
         </div>
@@ -326,7 +326,7 @@ function ApplicationFormInner({ catalog, academicYear, admissionsOpen, contactPh
             </FormField>
             <div className="space-y-3 pt-2">
               <p className="text-sm font-bold text-gray-700">{f('Supporting Documents (recommended)', 'Pièces Justificatives (recommandées)')}</p>
-              <p className="text-xs text-gray-600">{f('JPG, PNG, WEBP or PDF — max 5 MB each (large photos are reduced automatically). Documents are stored privately and only visible to the admissions office.', 'JPG, PNG, WEBP ou PDF — 5 Mo max (les photos volumineuses sont réduites automatiquement). Les documents sont stockés de manière privée, visibles uniquement par le service des admissions.')}</p>
+              <p className="text-xs text-gray-600">{f('JPG, PNG, WEBP or PDF — max 10 MB each (large photos are reduced automatically). Documents are stored privately and only visible to the admissions office.', 'JPG, PNG, WEBP ou PDF — 10 Mo max (les photos volumineuses sont réduites automatiquement). Les documents sont stockés de manière privée, visibles uniquement par le service des admissions.')}</p>
               {([
                 ['photo', 'Passport Photo', "Photo d'identité", 'image/jpeg,image/png,image/webp,.jpg,.jpeg,.png,.webp'],
                 ['certificate', 'Academic Certificate / Transcript', 'Diplôme / Relevé de notes', 'application/pdf,.pdf,image/jpeg,image/png,image/webp,.jpg,.jpeg,.png,.webp'],

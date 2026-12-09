@@ -11,6 +11,7 @@ import LatestNews from '@/components/home/LatestNews';
 import ContactStrip from '@/components/home/ContactStrip';
 import AdBanner from '@/components/publicity/AdBanner';
 import AppQuickActions from '@/components/home/AppQuickActions';
+import CareersBanner from '@/components/home/CareersBanner';
 import InstallAppButton from '@/components/app/InstallAppButton';
 import { setRequestLocale } from 'next-intl/server';
 import {
@@ -90,6 +91,7 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
       {academic.programs.some(p => p.is_online) && <OnlineBanner />}
       <div className="hidden lg:block"><PartnersSection partners={partners} locale={locale} /></div>
       <AdmissionCTA academicYear={settings.academic_year} admissionsOpen={admissionsOpen} />
+      <CareersBanner locale={locale} open={settings.jobs_open !== 'false'} />
       <LatestNews posts={posts} />
       <AdBanner ads={adsFor(ads, 'home_before_footer')} locale={locale} />
       <div className="hidden lg:block"><ContactStrip contact={contact} locale={locale} /></div>

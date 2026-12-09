@@ -48,7 +48,7 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: 'Some required information is missing or invalid.', issues: parsed.error.issues.map(i => i.path.join('.')) }, { status: 400 });
   }
   const files = jobFilesSchema.safeParse(body.files || {});
-  if (!files.success) return NextResponse.json({ error: 'Each document must be a PDF, JPG, PNG or WEBP file of at most 10 MB.' }, { status: 400 });
+  if (!files.success) return NextResponse.json({ error: 'Each document must be a PDF, JPG, PNG or WEBP file of at most 20 MB.' }, { status: 400 });
   const d = parsed.data;
   const f = files.data;
   for (const doc of JOB_DOCS) {
@@ -129,11 +129,13 @@ export async function PUT(req: NextRequest) {
         <h2 style="color:#0A1628;margin-top:0">Cher/Chère ${escapeHtml(app.full_name)},</h2>
         <p>Merci pour votre candidature au poste d'<strong>${app.position_type === 'full_time' ? 'enseignant permanent' : 'enseignant vacataire'}</strong> à ZTF University Institute. Votre dossier a été transmis au Rectorat.</p>
         ${detailRows([['Référence', app.reference], ['Domaine', app.domain_of_expertise]])}
-        <p>Nous contacterons les candidats retenus pour la suite du processus.</p>` : `
+        <p>Nous contacterons les candidats retenus pour la suite du processus. Vous pouvez suivre votre candidature avec votre référence et votre e-mail :</p>
+        <p style="text-align:center;margin:24px 0"><a href="${site}/fr/careers#status" style="background:#C9A84C;color:#0A1628;padding:12px 24px;border-radius:8px;text-decoration:none;font-weight:bold">Suivre ma candidature</a></p>` : `
         <h2 style="color:#0A1628;margin-top:0">Dear ${escapeHtml(app.full_name)},</h2>
         <p>Thank you for applying for a <strong>${position.toLowerCase()}</strong> position at ZTF University Institute. Your application has been forwarded to the Office of the Rector.</p>
         ${detailRows([['Reference', app.reference], ['Domain of expertise', app.domain_of_expertise]])}
-        <p>Shortlisted candidates will be contacted for the next steps.</p>`),
+        <p>Shortlisted candidates will be contacted for the next steps. You can follow your application with your reference and email:</p>
+        <p style="text-align:center;margin:24px 0"><a href="${site}/en/careers#status" style="background:#C9A84C;color:#0A1628;padding:12px 24px;border-radius:8px;text-decoration:none;font-weight:bold">Check my application</a></p>`),
     }),
     sendEmail({
       to: notify.length ? notify : ADMIN_NOTIFY_EMAIL,

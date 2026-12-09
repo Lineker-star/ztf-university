@@ -1,5 +1,6 @@
 'use client';
 import { useState, useEffect, useCallback } from 'react';
+import Link from 'next/link';
 import { createClientClient } from '@/lib/supabase/client';
 import {
   Globe, Phone, Share2, GraduationCap, Search,
@@ -440,7 +441,7 @@ export default function AdminSettingsPage() {
         <div className="bg-white rounded-2xl border border-gray-100 shadow-sm p-6 space-y-5">
           <h2 className="text-lg font-bold text-[#0A1628] font-heading mb-4">Social Media Links</h2>
           <div className="bg-blue-50 border border-blue-100 text-blue-900 rounded-xl p-4 text-sm">
-            Social networks are now managed in <a href="/iuztf-management/social" className="font-bold underline">Promotion → Social Media</a>, where you can choose exactly where each one appears (header, footer, floating button, contact page). The fields below are only used as a fallback before that page has any links.
+            Social networks are now managed in <Link href="/iuztf-management/social" className="font-bold underline">Promotion → Social Media</Link>, where you can choose exactly where each one appears (header, footer, floating button, contact page). The fields below are only used as a fallback before that page has any links.
           </div>
 
           <div className="space-y-4">

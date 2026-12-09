@@ -3,7 +3,7 @@ import { z } from 'zod';
 /** Careers module: shared by the public form, the API and the admin page. */
 
 export const JOB_BUCKET = 'job-documents';
-export const JOB_MAX_FILE = 10 * 1024 * 1024;
+export const JOB_MAX_FILE = 20 * 1024 * 1024;
 export const JOB_FILE_TYPES = ['application/pdf', 'image/jpeg', 'image/png', 'image/webp'] as const;
 export const JOB_EXT: Record<string, string> = { 'application/pdf': 'pdf', 'image/jpeg': 'jpg', 'image/png': 'png', 'image/webp': 'webp' };
 

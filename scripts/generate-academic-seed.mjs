@@ -94,6 +94,7 @@ const m8 = readFileSync(join(root, 'supabase/migrations/008_ai_providers.sql'), 
 const m9 = readFileSync(join(root, 'supabase/migrations/009_more_ai_providers.sql'), 'utf8');
 const m10 = readFileSync(join(root, 'supabase/migrations/010_entry_requirements.sql'), 'utf8');
 const m11 = readFileSync(join(root, 'supabase/migrations/011_job_applications.sql'), 'utf8');
+const m12 = readFileSync(join(root, 'supabase/migrations/012_upload_limits.sql'), 'utf8');
 writeFileSync(
   join(root, 'supabase/RUN_IN_SQL_EDITOR.sql'),
   `-- Paste this whole file into Supabase Dashboard → SQL Editor → New query, then click "Run".\n-- It is safe to run more than once.\n\n${m2}\n\n${lines.join('\n')}\n\n${m4}\n\n${m5}\n\n${m6}
@@ -106,7 +107,9 @@ ${m9}
 
 ${m10}
 
-${m11}`,
+${m11}
+
+${m12}`,
 );
 
 console.log(`Wrote ${seedPath}`);
