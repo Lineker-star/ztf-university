@@ -99,7 +99,7 @@ export default function ContentTranslations() {
           <h2 className="font-semibold text-[#0A1628]">Content translations</h2>
           <p className="text-sm text-gray-600 mt-0.5">
             Programmes, pages, news, faculty bios and settings are written in English and French. For the other 8 languages they are
-            translated automatically (with the AI assistant&apos;s model when an Anthropic API key is set, otherwise Google Translate) and stored.
+            translated automatically (with your AI providers — Claude, Gemini, OpenAI… in failover order — when one has a key, otherwise Google Translate) and stored.
             New or edited content is translated the first time someone visits in that language. Correct any text below — corrections are never overwritten.
           </p>
           <div className="flex flex-wrap items-center gap-2 mt-3">

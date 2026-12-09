@@ -4,7 +4,7 @@
  *
  *  - Translations are stored in `cms_translations` (one row per language and
  *    English source text) and reused forever; admins can correct any row.
- *  - Missing texts are translated on demand: with Claude when ANTHROPIC_API_KEY
+ *  - Missing texts are translated on demand: with the AI providers (Admin → AI providers, with failover) when one has a key
  *    is set, otherwise with Google Translate. Rendering never waits longer than
  *    a few seconds — anything not ready yet is shown in English and finished in
  *    the background, so the next visit is fully translated.
@@ -14,7 +14,7 @@
 import 'server-only';
 import { createHash } from 'node:crypto';
 import { after } from 'next/server';
-import Anthropic from '@anthropic-ai/sdk';
+import { complete, hasAnyProvider } from '@/lib/ai/router';
 import { createPublicClient } from '@/lib/supabase/public';
 import { createAdminClient } from '@/lib/supabase/admin';
 
@@ -87,28 +87,19 @@ async function googleBatch(texts: string[], locale: MtLocale): Promise<(string |
   return out;
 }
 
-async function claudeBatch(texts: string[], locale: MtLocale): Promise<(string | null)[]> {
-  const client = new Anthropic();
+/** Translate with the AI providers (failover order from the admin); Google fills any gap. */
+async function aiBatch(texts: string[], locale: MtLocale): Promise<(string | null)[]> {
   const out: (string | null)[] = new Array(texts.length).fill(null);
-  for (let start = 0; start < texts.length; start += 60) {
-    const slice = texts.slice(start, start + 60);
+  const system = `You translate website content of ZTF University Institute (Bertoua, Cameroon) from English into ${LANG_NAME[locale]}. Use correct, natural, formal-standard ${LANG_NAME[locale]} suitable for a university website (programmes, admissions, fees, careers). Keep these exactly as written: ${PROTECTED.join(', ')}, numbers, prices, URLs, emails, phone numbers and HTML tags. Return ONLY a JSON array of strings, same length and order as the input.`;
+  for (let start = 0; start < texts.length; start += 40) {
+    const slice = texts.slice(start, start + 40);
+    const res = await complete(system, JSON.stringify(slice), 8000);
+    if (!res) break; // no provider available right now: Google does the rest
     try {
-      const msg = await client.messages.create({
-        model: 'claude-opus-5-5',
-        max_tokens: 16000,
-        output_config: { effort: 'low' },
-        system: `You translate website content of ZTF University Institute (Bertoua, Cameroon) from English into ${LANG_NAME[locale]}. Use correct, natural, formal-standard ${LANG_NAME[locale]} suitable for a university website. Keep these exactly as written: ${PROTECTED.join(', ')}, numbers, prices, URLs, emails, phone numbers and HTML tags. Return ONLY a JSON array of strings, same length and order as the input.`,
-        messages: [{ role: 'user', content: JSON.stringify(slice) }],
-      });
-      if (msg.stop_reason === 'refusal') continue;
-      const text = msg.content.flatMap(b => (b.type === 'text' ? [b.text] : [])).join('');
-      const arr = JSON.parse(text.slice(text.indexOf('['), text.lastIndexOf(']') + 1)) as unknown[];
+      const arr = JSON.parse(res.text.slice(res.text.indexOf('['), res.text.lastIndexOf(']') + 1)) as unknown[];
       if (Array.isArray(arr) && arr.length === slice.length) arr.forEach((v, n) => { if (typeof v === 'string' && v.trim()) out[start + n] = v; });
-    } catch (err) {
-      if (err instanceof Anthropic.APIError) console.error(`translate: Claude error ${err.status}`);
-    }
+    } catch { /* malformed — Google fallback below */ }
   }
-  // Anything Claude could not do falls back to Google.
   const missing = out.map((v, i) => (v === null ? i : -1)).filter(i => i >= 0);
   if (missing.length) {
     const g = await googleBatch(missing.map(i => texts[i]), locale);
@@ -165,8 +156,8 @@ async function fill(locale: MtLocale, texts: string[]): Promise<Map<string, stri
     const ids = seg.textIdx.map(i => { units.push(seg.parts[i]); return units.length - 1; });
     return { kind: 'html' as const, seg, ids };
   });
-  const provider = process.env.ANTHROPIC_API_KEY ? 'claude' : 'google';
-  const translated = provider === 'claude' ? await claudeBatch(units, locale) : await googleBatch(units, locale);
+  const provider = (await hasAnyProvider()) ? 'ai' : 'google';
+  const translated = provider === 'ai' ? await aiBatch(units, locale) : await googleBatch(units, locale);
   const rows: { source_hash: string; source: string; value: string }[] = [];
   texts.forEach((t, k) => {
     const p = plan[k];

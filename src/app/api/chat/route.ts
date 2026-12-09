@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { after } from 'next/server';
-import Anthropic from '@anthropic-ai/sdk';
+import { AllProvidersFailed, hasAnyProvider, RESTART, streamAnswer } from '@/lib/ai/router';
 import { z } from 'zod';
 import { getChatKnowledge } from '@/lib/chatbot/knowledge';
 import { createAdminClient } from '@/lib/supabase/admin';
@@ -105,59 +105,51 @@ export async function POST(req: NextRequest) {
   const { text: knowledge, config } = await getChatKnowledge();
   if (!config.enabled) return textResponse('The assistant is currently unavailable.', 503);
 
-  if (!process.env.ANTHROPIC_API_KEY) {
+  if (!(await hasAnyProvider())) {
     const answer = offlineAnswer(question, knowledge, locale);
     logQuestion({ locale, page, question, answer, source: 'offline' });
     return textResponse(answer);
   }
 
-  const client = new Anthropic();
   // Conversation must start with a user turn; keep the most recent 12 turns.
   const history = messages.slice(-12);
   while (history.length && history[0].role !== 'user') history.shift();
 
   const encoder = new TextEncoder();
-  let answer = '';
   const body = new ReadableStream<Uint8Array>({
     async start(controller) {
+      let answer = '';
+      let source = '';
       try {
-        const stream = client.beta.messages.stream({
-          model: config.model,
-          max_tokens: 2048,
-          betas: ['server-side-fallback-2026-07-01'],
-          fallbacks: 'default',
-          output_config: { effort: 'low' },
-          system: [
-            { type: 'text', text: `${INSTRUCTIONS}\n\n<knowledge_base>\n${knowledge}\n</knowledge_base>`, cache_control: { type: 'ephemeral' } },
-          ],
-          messages: [
-            ...history.map(m => ({ role: m.role, content: m.content })),
-            { role: 'system' as const, content: `Site language: ${LANG[locale]} (code "${locale}"). The visitor is on page ${page}.` },
-          ],
-        });
-        for await (const event of stream) {
-          if (event.type === 'content_block_delta' && event.delta.type === 'text_delta') {
-            answer += event.delta.text;
-            controller.enqueue(encoder.encode(event.delta.text));
-          }
+        // Providers are tried in the admin's priority order; on failure the next
+        // one takes over (RESTART tells the widget to discard a partial answer).
+        for await (const chunk of streamAnswer({
+          system: `${INSTRUCTIONS}
+
+<knowledge_base>
+${knowledge}
+</knowledge_base>`,
+          context: `Site language: ${LANG[locale]} (code "${locale}"). The visitor is on page ${page}.`,
+          messages: history,
+          maxTokens: 1500,
+          onProvider: p => { source = `${p.id}:${p.model}`; },
+          defer: fn => after(fn),
+        })) {
+          answer = chunk === RESTART ? '' : answer + chunk;
+          controller.enqueue(encoder.encode(chunk));
         }
-        const final = await stream.finalMessage();
-        if (final.stop_reason === 'refusal' && !answer) {
-          answer = locale === 'fr' ? 'Je ne peux pas répondre à cette question. Contactez l’admission pour plus d’aide.' : 'I can’t help with that question. Please contact admissions for more help.';
-          controller.enqueue(encoder.encode(answer));
-        } else if (final.stop_reason === 'max_tokens') {
-          controller.enqueue(encoder.encode('…'));
-        }
-        logQuestion({ locale, page, question, answer, source: final.model });
+        logQuestion({ locale, page, question, answer, source });
       } catch (err) {
-        if (err instanceof Anthropic.RateLimitError) console.error('chat: rate limited');
-        else if (err instanceof Anthropic.AuthenticationError) console.error('chat: invalid ANTHROPIC_API_KEY');
-        else if (err instanceof Anthropic.APIError) console.error(`chat: API error ${err.status}`, err.message);
-        else console.error('chat: failed', err);
-        // Graceful degradation: answer from the knowledge base without AI.
-        const fallback = offlineAnswer(question, knowledge, locale);
-        controller.enqueue(encoder.encode(answer ? `\n\n${fallback}` : fallback));
-        logQuestion({ locale, page, question, answer: fallback, source: 'offline-error' });
+        const refused = err instanceof AllProvidersFailed && err.errors.some(e => e.error.startsWith('refusal'));
+        if (refused) {
+          answer = locale === 'fr' ? 'Je ne peux pas répondre à cette question. Contactez l’admission pour plus d’aide.' : 'I can’t help with that question. Please contact admissions for more help.';
+        } else {
+          if (!(err instanceof AllProvidersFailed)) console.error('chat: failed', err);
+          // Every provider is down: answer from the knowledge base without AI.
+          answer = offlineAnswer(question, knowledge, locale);
+        }
+        controller.enqueue(encoder.encode(RESTART + answer));
+        logQuestion({ locale, page, question, answer, source: refused ? 'refused' : 'offline-error' });
       } finally {
         controller.close();
       }
@@ -170,7 +162,7 @@ export async function POST(req: NextRequest) {
 export async function GET() {
   const { config } = await getChatKnowledge();
   return NextResponse.json(
-    { enabled: config.enabled, name: config.name, welcome_en: config.welcome_en, welcome_fr: config.welcome_fr, ai: Boolean(process.env.ANTHROPIC_API_KEY) },
+    { enabled: config.enabled, name: config.name, welcome_en: config.welcome_en, welcome_fr: config.welcome_fr, ai: await hasAnyProvider() },
     { headers: { 'Cache-Control': 'public, max-age=60' } },
   );
 }

@@ -19,7 +19,8 @@ pnpm dev                     # http://localhost:3000
 | `SUPABASE_SERVICE_ROLE_KEY` | yes (server only) | Admin APIs: sessions, users, signed document URLs |
 | `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS` | for email (preferred) | Any mailbox, e.g. Hostinger `smtp.hostinger.com` / 465 |
 | `RESEND_API_KEY` | for email (alternative) | Resend; used when SMTP is not set, or as a fallback |
-| `ANTHROPIC_API_KEY` | for AI answers | AI assistant (Admin → AI Assistant & App). Without it the assistant answers by keyword search over the CMS |
+| `ANTHROPIC_API_KEY`, `GEMINI_API_KEY`, `OPENAI_API_KEY`, `AI_BACKUP_API_KEY` | optional | AI providers for the assistant and translations, with automatic failover. Keys can instead be entered (encrypted) in Admin → AI Assistant & App → AI providers. With none, the assistant answers by keyword search over the CMS |
+| `AI_KEYS_SECRET` | optional | Encrypts API keys saved from the admin (defaults to the service-role key; changing it means re-entering the keys) |
 | `EMAIL_FROM` | for email | Sender, e.g. `IU-ZTF <admissions@yourdomain>` |
 | `ADMIN_NOTIFY_EMAIL` | for email | Inbox notified of new applications and messages |
 | `NEXT_PUBLIC_SITE_URL` | optional | Canonical URL used by the sitemap and emails |

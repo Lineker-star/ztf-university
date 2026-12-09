@@ -90,11 +90,14 @@ const m4 = readFileSync(join(root, 'supabase/migrations/004_site_translations.sq
 const m5 = readFileSync(join(root, 'supabase/migrations/005_admin_email_2fa.sql'), 'utf8');
 const m6 = readFileSync(join(root, 'supabase/migrations/006_levels_chatbot_app.sql'), 'utf8');
 const m7 = readFileSync(join(root, 'supabase/migrations/007_content_translations.sql'), 'utf8');
+const m8 = readFileSync(join(root, 'supabase/migrations/008_ai_providers.sql'), 'utf8');
 writeFileSync(
   join(root, 'supabase/RUN_IN_SQL_EDITOR.sql'),
   `-- Paste this whole file into Supabase Dashboard → SQL Editor → New query, then click "Run".\n-- It is safe to run more than once.\n\n${m2}\n\n${lines.join('\n')}\n\n${m4}\n\n${m5}\n\n${m6}
 
-${m7}`,
+${m7}
+
+${m8}`,
 );
 
 console.log(`Wrote ${seedPath}`);

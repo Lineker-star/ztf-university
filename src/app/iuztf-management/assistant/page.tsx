@@ -1,29 +1,25 @@
 'use client';
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { Bot, BookOpenCheck, MessagesSquare, Smartphone, Plus, Pencil, Trash2, Loader2, Upload, Search, Info } from 'lucide-react';
+import { Bot, BookOpenCheck, MessagesSquare, Smartphone, Plus, Pencil, Trash2, Loader2, Upload, Search, Info, Cpu } from 'lucide-react';
 import Modal from '@/components/ui/Modal';
 import { ConfirmModal } from '@/components/admin/ConfirmModal';
 import { showToast } from '@/components/admin/Toast';
 import { Badge, Button, Card, EmptyState, MigrationNotice, PageHeader, SelectField, TextArea, TextField, Toggle } from '@/components/admin/ui';
+import AiProvidersPanel from './AiProvidersPanel';
 import { publishSite } from '@/lib/admin/publish';
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 type Db = any;
-type Tab = 'settings' | 'knowledge' | 'logs' | 'app';
+type Tab = 'settings' | 'providers' | 'knowledge' | 'logs' | 'app';
 interface QA { id?: string; question: string; answer: string; category: string; is_active: boolean; display_order: number }
 interface Log { id: number; created_at: string; locale: string | null; page: string | null; question: string; answer: string | null; source: string | null }
 
 const TABS: { key: Tab; label: string; icon: typeof Bot }[] = [
   { key: 'settings', label: 'Assistant settings', icon: Bot },
+  { key: 'providers', label: 'AI providers (failover)', icon: Cpu },
   { key: 'knowledge', label: 'Official answers (Q&A)', icon: BookOpenCheck },
   { key: 'logs', label: 'Visitor questions', icon: MessagesSquare },
   { key: 'app', label: 'Mobile app', icon: Smartphone },
-];
-
-const MODELS = [
-  { value: 'claude-opus-5-5', label: 'Claude Opus 5.5 — best answers (default)' },
-  { value: 'claude-sonnet-5-5', label: 'Claude Sonnet 5.5 — fast, lower cost' },
-  { value: 'claude-haiku-5-5', label: 'Claude Haiku 5.5 — fastest, lowest cost' },
 ];
 
 const SETTING_KEYS = ['chatbot_enabled', 'chatbot_name', 'chatbot_welcome_en', 'chatbot_welcome_fr', 'chatbot_model', 'android_apk_url', 'app_install_enabled'];
@@ -140,20 +136,21 @@ export default function AssistantAdminPage() {
               <div className="flex gap-3 bg-blue-50 border border-blue-200 text-blue-900 rounded-xl p-4 text-sm">
                 <Info className="w-5 h-5 flex-shrink-0 mt-0.5" aria-hidden="true" />
                 <div>
-                  <p>AI answers need the <code className="bg-blue-100 px-1 rounded">ANTHROPIC_API_KEY</code> environment variable in Vercel. Without it, the assistant still works using keyword search over your programmes and official answers.</p>
+                  <p>AI answers come from the providers in the <button type="button" className="underline font-semibold" onClick={() => setTab('providers')}>AI providers</button> tab (Claude, Gemini, OpenAI… with automatic failover). Without any provider, the assistant still works using keyword search over your programmes and official answers.</p>
                   <p className="mt-1">It always uses the live programmes, levels and fees from <strong>Structure &amp; Fees</strong> — update fees there and the assistant knows within minutes.</p>
                 </div>
               </div>
               <Toggle label="Show the assistant on the website" checked={val('chatbot_enabled', 'true') !== 'false'} onChange={v => set('chatbot_enabled', String(v))} />
               <div className="grid md:grid-cols-2 gap-4">
                 <TextField label="Assistant name" value={val('chatbot_name', 'ZTF Assistant')} onChange={v => set('chatbot_name', v)} />
-                <SelectField label="AI model" value={val('chatbot_model', 'claude-opus-5-5')} onChange={v => set('chatbot_model', v)} options={MODELS} hint="Cheaper models cost less per conversation." />
                 <TextArea label="Welcome message (English)" rows={3} value={val('chatbot_welcome_en')} onChange={v => set('chatbot_welcome_en', v)} />
                 <TextArea label="Message d’accueil (Français)" rows={3} value={val('chatbot_welcome_fr')} onChange={v => set('chatbot_welcome_fr', v)} />
               </div>
-              <div className="flex justify-end"><Button variant="gold" loading={saving} onClick={() => saveSettings(['chatbot_enabled', 'chatbot_name', 'chatbot_model', 'chatbot_welcome_en', 'chatbot_welcome_fr'])}>Save assistant settings</Button></div>
+              <div className="flex justify-end"><Button variant="gold" loading={saving} onClick={() => saveSettings(['chatbot_enabled', 'chatbot_name', 'chatbot_welcome_en', 'chatbot_welcome_fr'])}>Save assistant settings</Button></div>
             </Card>
           )}
+
+          {tab === 'providers' && <AiProvidersPanel />}
 
           {tab === 'knowledge' && (
             <>
@@ -228,7 +225,7 @@ export default function AssistantAdminPage() {
               </div>
               <Toggle label="Show “Get the app” buttons on the website" checked={val('app_install_enabled', 'true') !== 'false'} onChange={v => set('app_install_enabled', String(v))} />
               <div className="grid md:grid-cols-[1fr_auto] gap-3 items-end">
-                <TextField label="Android APK download link (optional)" value={val('android_apk_url')} onChange={v => set('android_apk_url', v)} placeholder="https://…/ztf-university.apk" hint="Leave empty to offer only the one-tap web-app install." />
+                <TextField label="Android APK download link (optional)" value={val('android_apk_url')} onChange={v => set('android_apk_url', v)} placeholder="/download/ztf-university.apk (automatic)" hint="Empty = the app built automatically on GitHub (always the latest version). Paste another link to override, or type none to hide the .apk download." />
                 <label className="inline-flex items-center gap-2 h-10 px-4 rounded-lg border border-gray-300 text-sm font-semibold cursor-pointer hover:border-[#C9A84C]">
                   {uploading ? <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" /> : <Upload className="w-4 h-4" aria-hidden="true" />}Upload .apk
                   <input type="file" accept=".apk,application/vnd.android.package-archive" className="sr-only" onChange={e => { const f = e.target.files?.[0]; if (f) void uploadApk(f); e.target.value = ''; }} />

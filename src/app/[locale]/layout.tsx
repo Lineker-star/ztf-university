@@ -139,7 +139,8 @@ export default async function LocaleLayout({
         <a href="#main-content" className="skip-link" translate="no">{nav('skip')}</a>
         <NextIntlClientProvider messages={messages} locale={locale}>
           <AppShell config={{
-            apkUrl: settings.android_apk_url || '',
+            // The APK is built by GitHub Actions; 'none' in the admin hides the download.
+            apkUrl: settings.android_apk_url === 'none' ? '' : settings.android_apk_url || '/download/ztf-university.apk',
             installEnabled: settings.app_install_enabled !== 'false',
             siteUrl: SITE_URL.includes('vercel.app') ? 'https://www.ztfuniversity.com' : SITE_URL,
           }}>

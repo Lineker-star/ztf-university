@@ -116,6 +116,9 @@ export default function ChatWidget() {
         const { value, done } = await reader.read();
         if (done) break;
         acc += dec.decode(value, { stream: true });
+        // \u001e = the server switched AI provider mid-answer: keep only the new text.
+        const cut = acc.lastIndexOf('\u001e');
+        if (cut >= 0) acc = acc.slice(cut + 1);
         setMessages([...next, { role: 'assistant', content: acc }]);
       }
       if (!acc) setMessages([...next, { role: 'assistant', content: L('Sorry, please try again in a moment.', 'Désolé, réessayez dans un instant.') }]);
