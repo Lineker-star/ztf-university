@@ -18,6 +18,14 @@ const EMPTY: Omit<ProgramRow, 'id'> = {
   is_online: false, is_active: true, is_featured: false, display_order: 0,
 };
 
+/** Usual entry level for each qualification (editable afterwards). */
+const DEFAULT_ENTRY: Record<string, [string, string]> = {
+  hnd: ['GCE A/L or BACC', 'GCE A/L ou BACC'],
+  btech: ['HND / BTS (or equivalent) in a related field', 'BTS / HND (ou équivalent) dans un domaine connexe'],
+  mtech: ["BTech / Licence Pro or another bachelor's degree in a related field", 'Licence Pro / BTech ou une autre licence dans un domaine connexe'],
+  mba: ["A bachelor's degree (BTech / Licence Pro or equivalent); professional experience is an advantage", 'Une licence (Licence Pro / BTech ou équivalent) ; une expérience professionnelle est un atout'],
+};
+
 function FeeCell({ value, onSave, label }: { value: number | null; onSave: (v: number | null) => Promise<boolean>; label: string }) {
   const [draft, setDraft] = useState<string | null>(null);
   const [state, setState] = useState<'idle' | 'saving' | 'saved' | 'error'>('idle');
@@ -427,7 +435,7 @@ function SpecialtyMatrix({ data, rows, db, reload, afterSave, saveFee, onEdit }:
     const row = {
       ...rest, level_code: code, level: lv?.short_en || code, duration_years: lv?.default_duration_years ?? base.duration_years,
       tuition_fee_xaf: null, registration_fee_xaf: null, other_fees_json: [], fee_notes_en: '', fee_notes_fr: '',
-      entry_requirement_en: '', entry_requirement_fr: '', is_featured: false, updated_at: new Date().toISOString(),
+      entry_requirement_en: DEFAULT_ENTRY[code]?.[0] ?? '', entry_requirement_fr: DEFAULT_ENTRY[code]?.[1] ?? '', is_featured: false, updated_at: new Date().toISOString(),
     };
     delete (row as Record<string, unknown>).created_at;
     const { error } = await db.from('cms_programs').insert(row);

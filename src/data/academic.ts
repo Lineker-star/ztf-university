@@ -176,6 +176,8 @@ export const SEED_VOCATIONAL_FIELDS: SeedVocationalField[] = [
 
 const ALBAC_EN = 'GCE A/L or BACC';
 const ALBAC_FR = 'GCE A/L ou BACC';
+const HND_EN = 'HND / BTS (or equivalent) in a related field';
+const HND_FR = 'BTS / HND (ou équivalent) dans un domaine connexe';
 const OLBEPC_EN = 'GCE O/L or BEPC';
 const OLBEPC_FR = 'GCE O/L ou BEPC';
 const FSLC_EN = 'FSLC or CEP';
@@ -300,8 +302,8 @@ const VOCATIONAL_PROGRAMS: SeedProgram[] = [
 
 export const SEED_PROGRAMS: SeedProgram[] = [...DEGREE_PROGRAMS, ...VOCATIONAL_PROGRAMS].map(p => ({
   ...p,
-  entry_en: p.entry_en ?? (p.level === 'HND' || p.level === 'BTech' || p.level === 'Diploma' ? ALBAC_EN : undefined),
-  entry_fr: p.entry_fr ?? (p.level === 'HND' || p.level === 'BTech' || p.level === 'Diploma' ? ALBAC_FR : undefined),
+  entry_en: p.entry_en ?? (p.level === 'BTech' ? HND_EN : p.level === 'HND' || p.level === 'Diploma' ? ALBAC_EN : undefined),
+  entry_fr: p.entry_fr ?? (p.level === 'BTech' ? HND_FR : p.level === 'HND' || p.level === 'Diploma' ? ALBAC_FR : undefined),
 }));
 
 /** Default university-wide fees (editable in admin → Site Settings). */
