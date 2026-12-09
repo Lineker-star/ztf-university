@@ -88,7 +88,7 @@ export async function POST(req: NextRequest) {
     return NextResponse.json(await list());
   }
   if (body.data.action === 'delete') {
-    if (['anthropic', 'gemini', 'openai', 'backup'].includes(row.id)) return NextResponse.json({ error: 'Built-in providers can be disabled, not deleted' }, { status: 400 });
+    if (['anthropic', 'gemini', 'openai', 'backup', 'coarena', 'openrouter'].includes(row.id)) return NextResponse.json({ error: 'Built-in providers can be disabled, not deleted' }, { status: 400 });
     await db.from('ai_providers').delete().eq('id', row.id);
     return NextResponse.json(await list());
   }

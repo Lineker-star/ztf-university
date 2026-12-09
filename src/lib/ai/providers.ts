@@ -35,7 +35,10 @@ export class ProviderError extends Error {
   }
 }
 
-const QUOTA_RE = /quota|credit|billing|insufficient|exceeded your|balance|payment|RESOURCE_EXHAUSTED|plan/i;
+const QUOTA_RE = /quota|credit|billing|insufficient|exceeded your|balance|payment|RESOURCE_EXHAUSTED|plan|used up|free usage|limit reached for today/i;
+/** Daily allowances (free tiers) — rest until they reset rather than retrying all day. */
+const DAILY_RE = /resets? at 00:00 UTC|per ?day|PerDay|daily (limit|quota)|today'?s free/i;
+const secondsToUtcMidnight = () => { const d = new Date(); d.setUTCHours(24, 0, 30, 0); return Math.ceil((d.getTime() - Date.now()) / 1000); };
 
 /** Map an HTTP status + body to a failure reason. */
 export function classify(status: number | undefined, body: string, retryAfter?: string | null): ProviderError {
@@ -46,9 +49,10 @@ export function classify(status: number | undefined, body: string, retryAfter?: 
   if (status === 429) {
     // Gemini: "Quota exceeded for metric … PerMinute" + retryDelay "37s" is a short rate limit, not exhausted credit.
     const delay = Number(body.match(/"retryDelay"\s*:\s*"(\d+)(?:\.\d+)?s"/)?.[1]);
-    const perMinute = /per ?minute|PerMinute|per_minute|requests per min|tokens per min/i.test(body);
-    const exhausted = QUOTA_RE.test(body) && !perMinute && !/rate[ _-]?limit/i.test(body);
-    const wait = Number.isFinite(ra) ? ra : Number.isFinite(delay) ? delay : undefined;
+    const daily = DAILY_RE.test(body);
+    const shortLimit = /per ?minute|PerMinute|per_minute|requests per min|tokens per min|\brate[ _-]?limit/i.test(body);
+    const exhausted = daily || (QUOTA_RE.test(body) && !shortLimit);
+    const wait = daily ? secondsToUtcMidnight() : Number.isFinite(ra) ? ra : Number.isFinite(delay) ? delay : undefined;
     return new ProviderError(exhausted ? 'quota' : 'rate_limit', `Rate/usage limit (${status}): ${msg}`, status, wait);
   }
   if (status === 400 && QUOTA_RE.test(body)) return new ProviderError('quota', `Out of credit: ${msg}`, status);
@@ -160,7 +164,11 @@ async function* openai(cfg: ProviderConfig, a: GenerateArgs): AsyncGenerator<str
   try {
     res = await fetch(`${base}/chat/completions`, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${cfg.apiKey}` },
+      headers: {
+        'Content-Type': 'application/json', Authorization: `Bearer ${cfg.apiKey}`,
+        // OpenRouter asks apps to identify themselves (shown on its rankings/usage pages).
+        ...(/openrouter.ai/.test(base) ? { 'HTTP-Referer': 'https://www.ztfuniversity.com', 'X-Title': 'ZTF University Assistant' } : {}),
+      },
       body: JSON.stringify({
         model: cfg.model,
         stream: true,

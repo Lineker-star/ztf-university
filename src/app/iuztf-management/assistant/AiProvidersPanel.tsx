@@ -16,15 +16,27 @@ type Draft = Partial<Provider> & { api_key?: string };
 const MODELS: Record<Kind, string[]> = {
   anthropic: ['claude-opus-5-5', 'claude-sonnet-5-5', 'claude-haiku-5-5', 'claude-fable-5-2'],
   gemini: ['gemini-2.5-flash', 'gemini-2.5-pro', 'gemini-2.5-flash-lite'],
-  openai: ['gpt-4.1-mini', 'gpt-4.1', 'gpt-4o-mini', 'llama-3.3-70b-versatile', 'deepseek-chat', 'mistral-small-latest'],
+  openai: [
+    'gpt-4.1-mini', 'gpt-4.1', 'gpt-4o-mini', 'llama-3.3-70b-versatile', 'deepseek-chat', 'mistral-small-latest',
+    // Coarena free models
+    'glm-5-3-flash', 'minimax-m3-1-flash', 'qwen3-8-2-4t-a95b',
+    // OpenRouter free models (":free")
+    'meta-llama/llama-3.3-70b-instruct:free', 'deepseek/deepseek-chat-v3-0324:free', 'qwen/qwen3-235b-a22b:free', 'google/gemma-3-27b-it:free',
+    // Cerebras / Hugging Face
+    'llama-3.3-70b', 'meta-llama/Llama-3.3-70B-Instruct',
+  ],
 };
 const PRESETS: { label: string; base_url: string; model: string; keyUrl: string }[] = [
   { label: 'OpenAI', base_url: 'https://api.openai.com/v1', model: 'gpt-4.1-mini', keyUrl: 'platform.openai.com/api-keys' },
   { label: 'Groq (free tier)', base_url: 'https://api.groq.com/openai/v1', model: 'llama-3.3-70b-versatile', keyUrl: 'console.groq.com/keys' },
   { label: 'DeepSeek', base_url: 'https://api.deepseek.com/v1', model: 'deepseek-chat', keyUrl: 'platform.deepseek.com' },
   { label: 'Mistral', base_url: 'https://api.mistral.ai/v1', model: 'mistral-small-latest', keyUrl: 'console.mistral.ai' },
-  { label: 'OpenRouter', base_url: 'https://openrouter.ai/api/v1', model: 'meta-llama/llama-3.3-70b-instruct', keyUrl: 'openrouter.ai/keys' },
+  { label: 'Coarena (free key, free models daily)', base_url: 'https://coarena.ai/api/v1', model: 'glm-5-3-flash', keyUrl: 'coarena.ai/account/api' },
+  { label: 'OpenRouter (free “:free” models)', base_url: 'https://openrouter.ai/api/v1', model: 'meta-llama/llama-3.3-70b-instruct:free', keyUrl: 'openrouter.ai/keys' },
+  { label: 'Cerebras (free tier)', base_url: 'https://api.cerebras.ai/v1', model: 'llama-3.3-70b', keyUrl: 'cloud.cerebras.ai' },
+  { label: 'Hugging Face (free credits)', base_url: 'https://router.huggingface.co/v1', model: 'meta-llama/Llama-3.3-70B-Instruct', keyUrl: 'huggingface.co/settings/tokens' },
 ];
+const KEY_URL: Partial<Record<Kind, string>> = { anthropic: 'console.anthropic.com/settings/keys', gemini: 'aistudio.google.com/apikey' };
 const KEY_HELP: Record<Kind, string> = {
   anthropic: 'console.anthropic.com → API keys',
   gemini: 'aistudio.google.com → Get API key (free tier available)',
@@ -205,8 +217,14 @@ export default function AiProvidersPanel() {
               <label className="text-xs font-semibold text-gray-600 sm:col-span-2">
                 <span className="flex items-center gap-1"><KeyRound className="w-3.5 h-3.5" aria-hidden="true" /> API key</span>
                 <input type="password" autoComplete="off" value={p.api_key ?? ''} onChange={e => edit(p.id, { api_key: e.target.value })}
-                  placeholder={p0.key_source === 'admin' ? `Saved (${p0.key_hint}) — type to replace` : p0.key_source === 'env' ? `From Vercel environment (${p0.key_hint}) — type to override` : `Paste key — get one at ${KEY_HELP[p.kind]}`}
+                  placeholder={p0.key_source === 'admin' ? `Saved (${p0.key_hint}) — type to replace` : p0.key_source === 'env' ? `From Vercel environment (${p0.key_hint}) — type to override` : 'Paste the API key'}
                   className="mt-1 w-full px-3 py-2 border border-gray-200 rounded-lg text-sm font-normal" />
+                {(() => {
+                  const keyUrl = p.kind === 'openai' ? PRESETS.find(x => x.base_url === p.base_url)?.keyUrl : KEY_URL[p.kind];
+                  return keyUrl
+                    ? <a href={`https://${keyUrl}`} target="_blank" rel="noopener noreferrer" className="block text-[11px] text-[#8a6d27] hover:underline mt-1 font-normal">Get a key: {keyUrl} ↗</a>
+                    : <span className="block text-[11px] text-gray-400 mt-1 font-normal">{KEY_HELP[p.kind]}</span>;
+                })()}
                 {p0.key_source === 'admin' && (
                   <button type="button" className="text-[11px] text-red-600 hover:underline mt-1 font-normal" onClick={() => edit(p.id, { api_key: '' })}>Remove saved key</button>
                 )}

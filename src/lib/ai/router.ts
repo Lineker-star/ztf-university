@@ -8,7 +8,7 @@
  * and the next provider answers — even in the middle of an answer (the client
  * is told to restart the text). Health is stored in `ai_providers`, so every
  * server instance shares it. Keys come from the table (encrypted) or from the
- * ANTHROPIC_API_KEY / GEMINI_API_KEY / OPENAI_API_KEY / AI_BACKUP_API_KEY
+ * ANTHROPIC_API_KEY / GEMINI_API_KEY / OPENAI_API_KEY / AI_BACKUP_API_KEY / COARENA_API_KEY / OPENROUTER_API_KEY
  * environment variables.
  */
 import 'server-only';
@@ -29,6 +29,8 @@ const DEFAULT_ROWS: ProviderRow[] = [
   { id: 'gemini', kind: 'gemini', label: 'Google Gemini', priority: 2, model: 'gemini-2.5-flash', base_url: '' },
   { id: 'openai', kind: 'openai', label: 'OpenAI', priority: 3, model: 'gpt-4.1-mini', base_url: 'https://api.openai.com/v1' },
   { id: 'backup', kind: 'openai', label: 'Groq (free backup)', priority: 4, model: 'llama-3.3-70b-versatile', base_url: 'https://api.groq.com/openai/v1' },
+  { id: 'coarena', kind: 'openai', label: 'Coarena (free)', priority: 5, model: 'glm-5-3-flash', base_url: 'https://coarena.ai/api/v1' },
+  { id: 'openrouter', kind: 'openai', label: 'OpenRouter (free models)', priority: 6, model: 'meta-llama/llama-3.3-70b-instruct:free', base_url: 'https://openrouter.ai/api/v1' },
 ].map(r => ({
   ...r, kind: r.kind as ProviderKind, enabled: true, api_key_enc: null, max_tokens: 1500, daily_limit: null, cooldown_until: null,
   last_error: null, last_error_at: null, last_success_at: null, success_count: 0, failure_count: 0, day: null, day_count: 0,
@@ -36,6 +38,7 @@ const DEFAULT_ROWS: ProviderRow[] = [
 
 const ENV_KEY: Record<string, string> = {
   anthropic: 'ANTHROPIC_API_KEY', gemini: 'GEMINI_API_KEY', openai: 'OPENAI_API_KEY', backup: 'AI_BACKUP_API_KEY',
+  coarena: 'COARENA_API_KEY', openrouter: 'OPENROUTER_API_KEY',
 };
 
 // ─── Key encryption (AES-256-GCM, key derived from a server secret) ────────
