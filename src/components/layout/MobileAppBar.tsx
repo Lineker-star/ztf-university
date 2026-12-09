@@ -128,17 +128,21 @@ export default function MobileAppBar({ institutes, social, admissionsOpen, conta
                 </span>
               </button>
               <ul className="grid grid-cols-3 gap-2.5">
-                {tiles.map(t => (
-                  <li key={t.href}>
+                {tiles.map((t, i) => {
+                  // A lone last tile spans the row and lays out horizontally.
+                  const wide = i === tiles.length - 1 && tiles.length % 3 === 1;
+                  return (
+                  <li key={t.href} className={wide ? 'col-span-3' : ''}>
                     <Link href={t.href} aria-current={isActive(t.href) ? 'page' : undefined}
-                      className={`flex flex-col items-center gap-1.5 p-2.5 rounded-2xl bg-white shadow-sm active:scale-95 transition ${isActive(t.href) ? 'ring-2 ring-[#C9A84C]' : ''}`}>
+                      className={`flex ${wide ? 'flex-row justify-center' : 'flex-col'} items-center gap-1.5 p-2.5 rounded-2xl bg-white shadow-sm active:scale-95 transition ${isActive(t.href) ? 'ring-2 ring-[#C9A84C]' : ''}`}>
                       <span className="w-11 h-11 rounded-xl bg-[#0A1628] text-[#C9A84C] flex items-center justify-center">
                         <t.Icon className="w-5 h-5" aria-hidden="true" />
                       </span>
                       <span className="text-[11px] font-semibold text-[#0A1628] text-center leading-tight line-clamp-2">{t.label}</span>
                     </Link>
                   </li>
-                ))}
+                  );
+                })}
               </ul>
 
               {institutes.length > 0 && (
