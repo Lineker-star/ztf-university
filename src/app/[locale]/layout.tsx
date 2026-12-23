@@ -27,6 +27,7 @@ export const viewport: Viewport = {
 
 export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }): Promise<Metadata> {
   const { locale } = await params;
+  if (!locales.includes(locale as 'en')) notFound();
   const s = await getSettings();
   const title = t(s, 'meta_title', locale);
   const description = t(s, 'meta_description', locale);

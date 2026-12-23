@@ -22,6 +22,8 @@ import { buildTree } from '@/lib/cms/academic';
 import { Info, AlertTriangle, CheckCircle2, AlertOctagon } from 'lucide-react';
 
 export const revalidate = 60;
+// Only the configured locales exist; anything else (e.g. /missing-file.txt) is a 404, not a render error.
+export const dynamicParams = false;
 
 const ANN_STYLE = {
   info: { cls: 'bg-blue-50 border-blue-200 text-blue-900', Icon: Info },
