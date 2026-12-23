@@ -72,7 +72,7 @@ const defaultLeadership: LeaderCard[] = [
     department: '',
     bio_en: '',
     bio_fr: '',
-    photo_url: '/images/President & Promoter.png',
+    photo_url: '/images/president-promoter.png',
   },
   {
     name: 'Prof. Dieudonnée NJAMEN',
@@ -94,7 +94,7 @@ const defaultLeadership: LeaderCard[] = [
     department: '',
     bio_en: '',
     bio_fr: '',
-    photo_url: '/images/Vice Rector.jpg',
+    photo_url: '/images/vice-rector.jpg',
   },
 ];
 

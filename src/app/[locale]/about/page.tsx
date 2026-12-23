@@ -137,7 +137,7 @@ export default async function AboutPage({ params }: { params: Promise<{ locale: 
                 <div className="flex-shrink-0">
                   <div className="w-36 h-36 rounded-full overflow-hidden border-4 border-[#C9A84C] shadow-lg">
                     <Image
-                      src="/images/President & Promoter.png"
+                      src="/images/president-promoter.png"
                       alt="Pastor Theodore ANDOSEH"
                       width={144}
                       height={144}
@@ -187,7 +187,7 @@ export default async function AboutPage({ params }: { params: Promise<{ locale: 
             <div className="bg-white rounded-2xl p-7 border border-gray-200 shadow-sm hover:-translate-y-1 transition-transform text-center">
               <div className="w-28 h-28 rounded-full overflow-hidden mx-auto mb-4 border-3 border-[#C9A84C] shadow-md">
                 <Image
-                  src="/images/Vice Rector.jpg"
+                  src="/images/vice-rector.jpg"
                   alt="Prof. Moïse ADAMOU"
                   width={112}
                   height={112}

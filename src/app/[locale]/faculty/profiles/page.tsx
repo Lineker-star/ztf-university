@@ -33,7 +33,7 @@ export default async function AcademicProfilesPage({ params }: { params: Promise
       name: 'Prof. Moïse ADAMOU',
       title_en: 'Vice-Rector, ZTF University Institute',
       title_fr: 'Vice-Recteur, Institut Universitaire ZTF',
-      photo: '/images/Vice Rector.jpg',
+      photo: '/images/vice-rector.jpg',
       qualifications: ['PhD Applied Sciences', 'M.Sc. Applied Physics'],
       specializations: ['Applied Sciences', 'Physics', 'Academic Administration'],
       research_en: 'Applied sciences research with focus on physics applications in developing contexts across Central Africa.',

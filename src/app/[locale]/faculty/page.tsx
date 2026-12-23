@@ -18,9 +18,9 @@ export async function generateMetadata({ params }: { params: Promise<{ locale: s
 
 /** Shown only until the rectorate is entered in Admin → Faculty & Staff. */
 const FALLBACK_LEADERS: FacultyMember[] = [
-  { id: 'l1', full_name: 'Pastor Theodore ANDOSEH', title: 'Pastor', role: 'President', department: 'President, ZTF Foundation', bio_en: "Visionary founder of ZTF-UI, Pastor Andoseh carries forward Prof. ZTF's legacy into higher education across Africa.", bio_fr: "Fondateur visionnaire de l'IU-ZTF, le Pasteur Andoseh perpétue l'héritage du Prof. ZTF dans l'enseignement supérieur en Afrique.", photo_url: '/images/President & Promoter.png', email: '', specializations: [], qualifications: [], publications_count: 0, is_featured: true },
+  { id: 'l1', full_name: 'Pastor Theodore ANDOSEH', title: 'Pastor', role: 'President', department: 'President, ZTF Foundation', bio_en: "Visionary founder of ZTF-UI, Pastor Andoseh carries forward Prof. ZTF's legacy into higher education across Africa.", bio_fr: "Fondateur visionnaire de l'IU-ZTF, le Pasteur Andoseh perpétue l'héritage du Prof. ZTF dans l'enseignement supérieur en Afrique.", photo_url: '/images/president-promoter.png', email: '', specializations: [], qualifications: [], publications_count: 0, is_featured: true },
   { id: 'l2', full_name: 'Prof. Dieudonnée NJAMEN', title: 'Prof.', role: 'Rector', department: 'Chemistry, University of Yaoundé I', bio_en: '', bio_fr: '', photo_url: '/images/Rector.png', email: '', specializations: [], qualifications: [], publications_count: 0, is_featured: true },
-  { id: 'l3', full_name: 'Prof. Moïse ADAMOU', title: 'Prof.', role: 'Vice-Rector', department: 'Applied Sciences', bio_en: '', bio_fr: '', photo_url: '/images/Vice Rector.jpg', email: '', specializations: [], qualifications: [], publications_count: 0, is_featured: true },
+  { id: 'l3', full_name: 'Prof. Moïse ADAMOU', title: 'Prof.', role: 'Vice-Rector', department: 'Applied Sciences', bio_en: '', bio_fr: '', photo_url: '/images/vice-rector.jpg', email: '', specializations: [], qualifications: [], publications_count: 0, is_featured: true },
 ];
 
 const ROLE_LABEL: Record<string, { en: string; fr: string }> = {
